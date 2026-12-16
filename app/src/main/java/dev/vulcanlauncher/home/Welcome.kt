@@ -1091,15 +1091,15 @@ internal object LotusPaths {
     val petal =
         Path().apply {
             moveTo(0f, -1f)
-            quadraticBezierTo(0.85f, -0.3f, 0f, 1f)
-            quadraticBezierTo(-0.85f, -0.3f, 0f, -1f)
+            quadTo(0.85f, -0.3f, 0f, 1f)
+            quadTo(-0.85f, -0.3f, 0f, -1f)
             close()
         }
     val base =
         Path().apply {
             moveTo(-1f, 0.05f)
-            quadraticBezierTo(0f, 0.85f, 1f, 0.05f)
-            quadraticBezierTo(0f, 0.45f, -1f, 0.05f)
+            quadTo(0f, 0.85f, 1f, 0.05f)
+            quadTo(0f, 0.45f, -1f, 0.05f)
             close()
         }
     val sparkle =

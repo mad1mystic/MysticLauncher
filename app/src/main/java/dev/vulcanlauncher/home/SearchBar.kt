@@ -143,7 +143,7 @@ private class VulcanMark(ink: Int, private val w: Int, private val h: Int) : and
 
     override fun draw(canvas: android.graphics.Canvas) {
         val size = minOf(bounds.width(), bounds.height()) * 0.92f
-        drawMagentaLotus(canvas, bounds.centerX(), bounds.centerY(), size, lotus)
+        drawMagentaLotus(canvas, bounds.exactCenterX(), bounds.exactCenterY(), size, lotus)
     }
 
     override fun getIntrinsicWidth() = w
