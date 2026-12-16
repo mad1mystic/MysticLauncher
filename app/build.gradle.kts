@@ -339,7 +339,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "dev.vulcanlauncher"
+        applicationId = "dev.mysticlauncher"
         minSdk = 26
         targetSdk = 36
         versionCode = 40
