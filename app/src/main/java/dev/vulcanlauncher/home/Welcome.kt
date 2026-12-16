@@ -466,11 +466,12 @@ class WelcomeView(private val a: MainActivity, import: ImportedBackup? = null) :
                     if (hello) 56f else 32f,
                 )
             if (hello) {
-                // A long app name (MysticLauncher) fits on one line: it shrinks rather than wrapping a stray letter.
-                heading.setSingleLine(true)
+                // A long app name (MysticLauncher) shrinks on one line rather than clipping or wrapping a stray letter.
+                // Not setSingleLine(): it turns on horizontal scrolling, which stops auto-size from shrinking.
                 heading.maxLines = 1
+                heading.setHorizontallyScrolling(false)
                 heading.setAutoSizeTextTypeUniformWithConfiguration(
-                    24,
+                    22,
                     56,
                     2,
                     android.util.TypedValue.COMPLEX_UNIT_SP,
