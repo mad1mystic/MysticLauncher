@@ -2149,7 +2149,7 @@ class Drawer(private val a: MainActivity) {
                     row++
                     col = 0
                 }
-                if (row >= pageLimit || (row > 0 && hasPrivateApps && row == pageLimit - 1)) nextPage()
+                if (row >= pageLimit) nextPage()
                 if (privateHeaderPage < 0) privateHeaderPage = pages.size
                 cells += e to CellLayout.CellParams(0, row, cols, 1)
                 row++

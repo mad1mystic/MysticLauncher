@@ -1,24 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- "Lotus": Mystify's lotus mark in neon magenta-red (#FF2E97), glowing over the slate background.
-     Two translucent mag copies scaled about the centre sit behind the solid mark. All paths fit the
-     66dp safe circle, including the sparkles, and also form the Android themed icon silhouette. -->
+<!-- "Lotus": Mystify's lotus mark in neon magenta-red (#FF2E97), solid filled over the slate background.
+     All paths fit the 66dp safe circle, including the sparkles, and also form the Android themed icon silhouette. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group android:scaleX="1.18" android:scaleY="1.18" android:pivotX="54" android:pivotY="54">
-        <path android:fillColor="#4DFF2E97" android:pathData="M54,30 Q64,46 54,70 Q44,46 54,30 Z" />
-        <path android:fillColor="#4DFF2E97" android:pathData="M35,38 Q49,48 45,70 Q31,60 35,38 Z" />
-        <path android:fillColor="#4DFF2E97" android:pathData="M73,38 Q59,48 63,70 Q77,60 73,38 Z" />
-        <path android:fillColor="#4DFF2E97" android:pathData="M28,58 Q54,84 80,58 Q54,72 28,58 Z" />
-    </group>
-    <group android:scaleX="1.08" android:scaleY="1.08" android:pivotX="54" android:pivotY="54">
-        <path android:fillColor="#99FF2E97" android:pathData="M54,30 Q64,46 54,70 Q44,46 54,30 Z" />
-        <path android:fillColor="#99FF2E97" android:pathData="M35,38 Q49,48 45,70 Q31,60 35,38 Z" />
-        <path android:fillColor="#99FF2E97" android:pathData="M73,38 Q59,48 63,70 Q77,60 73,38 Z" />
-        <path android:fillColor="#99FF2E97" android:pathData="M28,58 Q54,84 80,58 Q54,72 28,58 Z" />
-    </group>
     <path android:fillColor="#FF2E97" android:pathData="M54,30 Q64,46 54,70 Q44,46 54,30 Z" />
     <path android:fillColor="#FF2E97" android:pathData="M35,38 Q49,48 45,70 Q31,60 35,38 Z" />
     <path android:fillColor="#FF2E97" android:pathData="M73,38 Q59,48 63,70 Q77,60 73,38 Z" />
