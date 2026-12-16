@@ -2108,34 +2108,54 @@ class Drawer(private val a: MainActivity) {
                     .current // kept through a rebuild; forgetPosition() does the reset when positions aren't remembered
         pager.removeAllViews()
         val pages = ArrayList<MutableList<Pair<Entry, CellLayout.CellParams>>>()
+        val pageRowsUsed = ArrayList<Int>()
         var cells: MutableList<Pair<Entry, CellLayout.CellParams>> = ArrayList()
         var col = 0
         var row = 0
         privateHeaderPage = -1
+        val headerIdx = entries.indexOfFirst { it is Entry.PrivateHeaderE }
+        val hasPrivateApps = headerIdx in 0 until entries.lastIndex
+        // Supernova's section is the tail of one continuous list, aligned to the same grid: the header spans
+        // full width on its own row (the main row above it keeps its blank remainder), then the private apps
+        // flow left-aligned in the same columns, their last row left-aligned too. In the paged style that tail
+        // must not spill onto page 2 while the main list fits page 1, so when main + header + all private apps
+        // need only a few rows more than a page holds, the first page takes those extra rows (its cells shrink
+        // to fit; capped at a quarter more rows so they stay readable). Beyond the cap the section flows
+        // through the pages as the main list does, and a header stranded on a page's last row moves on.
+        val privateCount = if (headerIdx >= 0) entries.size - headerIdx - 1 else 0
+        val sectionRowsTotal =
+            if (headerIdx >= 0)
+                (headerIdx + cols - 1) / cols + 1 + (privateCount + cols - 1) / cols
+            else 0
+        var pageLimit =
+            if (
+                hasPrivateApps &&
+                    sectionRowsTotal > rows &&
+                    sectionRowsTotal <= rows + maxOf(2, rows / 4)
+            )
+                sectionRowsTotal
+            else rows
         fun nextPage() {
             pages += cells
+            pageRowsUsed += pageLimit
             cells = ArrayList()
+            pageLimit = rows
             col = 0
             row = 0
         }
-        val headerIdx = entries.indexOfFirst { it is Entry.PrivateHeaderE }
-        val hasPrivateApps = headerIdx in 0 until entries.lastIndex
-        // The private section flows in the same pages as the main list (as Supernova's list cuts its pages), it
-        // does not force a fresh page of its own. Only a header stranded on a page's last row moves on, so it
-        // always sits on a page with at least its first row of apps.
         entries.forEachIndexed { idx, e ->
             if (e is Entry.PrivateHeaderE) {
                 if (col != 0) {
                     row++
                     col = 0
                 }
-                if (row >= rows || (row > 0 && hasPrivateApps && row == rows - 1)) nextPage()
+                if (row >= pageLimit || (row > 0 && hasPrivateApps && row == pageLimit - 1)) nextPage()
                 if (privateHeaderPage < 0) privateHeaderPage = pages.size
                 cells += e to CellLayout.CellParams(0, row, cols, 1)
                 row++
                 col = 0
             } else {
-                if (row >= rows) nextPage()
+                if (row >= pageLimit) nextPage()
                 cells += e to CellLayout.CellParams(col, row, 1, 1)
                 col++
                 if (col >= cols) {
@@ -2145,12 +2165,13 @@ class Drawer(private val a: MainActivity) {
             }
         }
         pages += cells
+        pageRowsUsed += pageLimit
         if (pages.isEmpty()) pages.add(ArrayList())
         val target = page.coerceIn(0, pages.size - 1)
         val deferredLoads = ArrayList<Pair<IconView, App>>()
         pages.forEachIndexed { pageIdx, chunk ->
             pager.addView(
-                CellLayout(a, cols, rows, 0).apply {
+                CellLayout(a, cols, pageRowsUsed.getOrElse(pageIdx) { rows }, 0).apply {
                     for ((e, params) in chunk) {
                         val v =
                             if (e is Entry.PrivateHeaderE) privateHeaderView(e.locked)
