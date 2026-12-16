@@ -433,6 +433,17 @@ class Drawer(private val a: MainActivity) {
     // Columns and rows are set for portrait; landscape gets more columns and fewer rows of the same-size cells.
     private val gridCols = drawerGridCols(a.looks, screen)
     private val cols = if (style == DrawerStyle.LIST) 1 else gridCols
+    // A translucent drawer (alpha under 100) shows the wallpaper through, so its labels follow the device's own
+    // light/dark mode (system, or the night schedule) instead of a forced panel theme's ink. An opaque panel
+    // keeps its palette ink, which contrasts its own surface.
+    private val labelInk =
+        if (
+            style != DrawerStyle.GLASS &&
+                style != DrawerStyle.HOUSING &&
+                a.looks.int("drawerAlpha") < 100
+        )
+            if (a.night) 0xFFF1F0F4.toInt() else 0xFF1B1B1F.toInt()
+        else m3.onSurface
     private val iconStyle =
         a.style("drawer").let {
             // Glass: quieter labels (smaller, slightly see-through) so the icons carry the screen.
@@ -443,12 +454,12 @@ class Drawer(private val a: MainActivity) {
                 it.sizePx,
                 it.labels || style == DrawerStyle.LIST,
                 if (quiet) maxOf(readable - 1f, 10f) else readable,
-                if (quiet) m3.onSurface and 0xFFFFFF or 0xD9000000.toInt() else m3.onSurface,
+                if (quiet) m3.onSurface and 0xFFFFFF or 0xD9000000.toInt() else labelInk,
                 // Home's label shadow where the wallpaper shows through behind light labels, as in folders.
                 folderLabelShadow(
                     a.looks.on("labelShadow"),
                     if (quiet) 0 else if (style == DrawerStyle.HOUSING) 100 else a.looks.int("drawerAlpha"),
-                    m3.onSurface,
+                    labelInk,
                 ),
                 it.iconShadow,
                 horizontal = style == DrawerStyle.LIST,
@@ -698,7 +709,7 @@ class Drawer(private val a: MainActivity) {
     }
 
     private fun sectionButton(label: String, onClick: () -> Unit) =
-        a.text(label, 13f, m3.onSurfaceVariant, medium = true).apply {
+        a.text(label, 13f, labelInk, medium = true).apply {
             gravity = Gravity.CENTER
             setSingleLine(true)
             minHeight = (40 * a.dp).toInt()
@@ -728,7 +739,7 @@ class Drawer(private val a: MainActivity) {
             minimumHeight = (48 * a.dp).toInt()
             setPaddingRelative((16 * a.dp).toInt(), (6 * a.dp).toInt(), (8 * a.dp).toInt(), (6 * a.dp).toInt())
             addView(
-                a.text(a.getString(R.string.private_space), 14f, m3.onSurface, medium = true).apply {
+                a.text(a.getString(R.string.private_space), 14f, labelInk, medium = true).apply {
                     setSingleLine(true)
                     ellipsize = android.text.TextUtils.TruncateAt.END
                 },
@@ -2108,16 +2119,17 @@ class Drawer(private val a: MainActivity) {
             row = 0
         }
         val headerIdx = entries.indexOfFirst { it is Entry.PrivateHeaderE }
-        val privateCount = if (headerIdx >= 0) entries.size - headerIdx - 1 else 0
-        // The section's header row plus its apps' rows: start it on a fresh page when it can't fit together.
-        val sectionRows = if (headerIdx >= 0) 1 + (privateCount + cols - 1) / cols else 0
+        val hasPrivateApps = headerIdx in 0 until entries.lastIndex
+        // The private section flows in the same pages as the main list (as Supernova's list cuts its pages), it
+        // does not force a fresh page of its own. Only a header stranded on a page's last row moves on, so it
+        // always sits on a page with at least its first row of apps.
         entries.forEachIndexed { idx, e ->
             if (e is Entry.PrivateHeaderE) {
                 if (col != 0) {
                     row++
                     col = 0
                 }
-                if (row >= rows || (row > 0 && row + sectionRows > rows)) nextPage()
+                if (row >= rows || (row > 0 && hasPrivateApps && row == rows - 1)) nextPage()
                 if (privateHeaderPage < 0) privateHeaderPage = pages.size
                 cells += e to CellLayout.CellParams(0, row, cols, 1)
                 row++
