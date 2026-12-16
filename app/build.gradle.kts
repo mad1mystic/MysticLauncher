@@ -364,6 +364,15 @@ android {
     val keys = rootProject.file("keystore.properties").takeIf { it.exists() }
         ?.let { f -> Properties().apply { f.inputStream().use { load(it) } } }
     signingConfigs {
+        // CI points the debug build at its cached keystore so every debug APK updates over the last one.
+        System.getenv("MYSTIC_DEBUG_KEYSTORE")?.let { path ->
+            getByName("debug").apply {
+                storeFile = file(path)
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
         if (keys != null) create("release") {
             storeFile = file(keys.getProperty("storeFile"))
             storePassword = keys.getProperty("storePassword")

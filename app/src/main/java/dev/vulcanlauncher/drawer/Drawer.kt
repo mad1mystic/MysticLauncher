@@ -1056,7 +1056,7 @@ class Drawer(private val a: MainActivity) {
         // Grid styles: the row height holds the air between rows.
         verticalSpacing = if (style == DrawerStyle.LIST) (16 * a.dp).toInt() else 0
         // The paged style's results: no side padding, as its pages have none, so the columns stay where they were.
-        val side = if (style == DrawerStyle.PAGES) 0 else ((if (bottomBar) 12 else 8) * a.dp).toInt()
+        val side = if (style == DrawerStyle.PAGES) 0 else ((if (bottomBar) 8 else 5) * a.dp).toInt()
         setPaddingRelative(side, (if (bottomBar) 16 * a.dp else 8 * a.dp).toInt(), side, (8 * a.dp).toInt())
         clipToPadding = false
     }

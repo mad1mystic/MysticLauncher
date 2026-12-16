@@ -32,6 +32,8 @@ jobs:
           fi
 
       - name: Build debug APK
+        env:
+          MYSTIC_DEBUG_KEYSTORE: /home/runner/.android/debug.keystore
         run: ./gradlew --no-daemon assembleDebug
 
       - uses: actions/upload-artifact@v4
