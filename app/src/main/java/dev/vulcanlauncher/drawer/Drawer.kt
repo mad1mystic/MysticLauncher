@@ -2117,7 +2117,7 @@ class Drawer(private val a: MainActivity) {
             }
         }
         pages += cells
-        if (pages.isEmpty()) pages += ArrayList()
+        if (pages.isEmpty()) pages.add(ArrayList())
         val target = page.coerceIn(0, pages.size - 1)
         val deferredLoads = ArrayList<Pair<IconView, App>>()
         pages.forEachIndexed { pageIdx, chunk ->
