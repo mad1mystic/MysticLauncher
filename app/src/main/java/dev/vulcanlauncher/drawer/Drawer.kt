@@ -2149,7 +2149,18 @@ class Drawer(private val a: MainActivity) {
                     row++
                     col = 0
                 }
-                if (row >= pageLimit) nextPage()
+                // Keep the private section (header + all its apps) together on one page: never split it
+                // across pages. If there isn't room for the whole section here, move it to the next page
+                // as a unit. On page 1, expand the limit within the cap to try to keep it on page 1.
+                val sectionRows = 1 + (privateCount + cols - 1) / cols
+                if (row + sectionRows > pageLimit) {
+                    val maxLimit = rows + maxOf(2, rows / 4)
+                    if (pageLimit == rows && row + sectionRows <= maxLimit) {
+                        pageLimit = row + sectionRows
+                    } else {
+                        nextPage()
+                    }
+                }
                 if (privateHeaderPage < 0) privateHeaderPage = pages.size
                 cells += e to CellLayout.CellParams(0, row, cols, 1)
                 row++
