@@ -261,7 +261,7 @@ internal class DrawerTabs(
                 val remainder = if (fits) (availInner - totalGaps - baseSlot * childCount).coerceAtLeast(0) else 0
                 (0 until childCount).map { i ->
                     val w = baseSlot + if (i < remainder) 1 else 0
-                    getChildAt(i).measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), childHeight)
+                    getChildAt(i).measure(android.view.View.MeasureSpec.makeMeasureSpec(w, android.view.View.MeasureSpec.EXACTLY), childHeight)
                     w
                 }
             } else {
@@ -385,6 +385,13 @@ internal fun underlineTab(color: Int, thickness: Int): android.graphics.drawable
 /** Tag on a drawer view that shows an app, so GridView can hand it back for another app. */
 private const val APP_VIEW = "app"
 
+/** Whether a private-space search row matches [query]: the name or one of its words starts with it, from 3 letters. */
+private fun privateSpaceMatches(name: String, query: String): Boolean {
+    val q = query.trim()
+    return q.length >= 3 &&
+        (name.startsWith(q, ignoreCase = true) || name.split(' ').any { it.startsWith(q, ignoreCase = true) })
+}
+
 /** Material "emphasized" easing: quick start, long soft landing. */
 val EASE = android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f)
 
@@ -410,6 +417,9 @@ class Drawer(private val a: MainActivity) {
             val spoken: String? = null,
             val run: (View?) -> Unit,
         ) : Entry()
+
+        /** The private space's section header at the end of the main drawer list. */
+        class PrivateHeaderE(val locked: Boolean) : Entry()
     }
 
     /** The drawer's own palette: its background and accent in Custom colors, else everything's (T2-LF-03, T2-DR-08). */
@@ -672,46 +682,82 @@ class Drawer(private val a: MainActivity) {
 
     private lateinit var menuButton: View
 
-    /** On the Private tab: the space's name and state, and a lock/unlock button. */
-    private val privateBar =
-        LinearLayout(a).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            visibility = View.GONE
-        }
-    /** The locked Private tab: built only when a locked Private Space tab is opened. */
-    private var privateLockedView: LinearLayout? = null
+    /** Set by the Private Space action: scroll to the section once it is in the list. */
+    private var revealPrivate = false
 
-    private fun ensurePrivateLockedView(): LinearLayout =
-        privateLockedView
-            ?: LinearLayout(a)
-                .apply {
-                    orientation = LinearLayout.VERTICAL
-                    gravity = Gravity.CENTER_HORIZONTAL
-                    visibility = View.GONE
-                    addView(
-                        android.widget.ImageView(a).apply {
-                            setImageDrawable(a.symbol("lock", m3.onSurfaceVariant, 48f))
-                            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                        },
-                    )
-                    addView(
-                        a.text(a.getString(R.string.private_locked), 16f, m3.onSurface).apply {
-                            gravity = Gravity.CENTER
-                        },
-                        LinearLayout.LayoutParams(-2, -2).apply {
-                            topMargin = (16 * a.dp).toInt()
-                            bottomMargin = (20 * a.dp).toInt()
-                        },
-                    )
-                    addView(
-                        a.tonalButton(a.getString(R.string.unlock), m3) { a.repo.spaces.setPrivateLocked(false) },
-                        LinearLayout.LayoutParams(-2, -2),
-                    )
+    private fun openSender(sender: android.content.IntentSender?, what: String) {
+        sender ?: return
+        runCatching {
+            val opts = dev.vulcanlauncher.home.balActivityOptions()
+            if (opts != null) a.startIntentSender(sender, null, 0, 0, 0, opts)
+            else a.startIntentSender(sender, null, 0, 0, 0)
+        }
+            .onFailure { android.util.Log.w("Vulcan", "can't open $what", it) }
+    }
+
+    private fun sectionButton(label: String, onClick: () -> Unit) =
+        a.text(label, 13f, m3.onSurfaceVariant, medium = true).apply {
+            gravity = Gravity.CENTER
+            setSingleLine(true)
+            minHeight = (40 * a.dp).toInt()
+            minimumWidth = (48 * a.dp).toInt()
+            setPadding((10 * a.dp).toInt(), 0, (10 * a.dp).toInt(), 0)
+            background = a.pressable(a.rounded(0, 16 * a.dp), 16 * a.dp)
+            isClickable = true
+            setOnClickListener { onClick() }
+        }
+
+    /** The private space's section header: title and Install / Settings / Lock, or Unlock while locked. */
+    private fun privateHeaderView(locked: Boolean): View {
+        val row =
+            object : LinearLayout(a) {
+                // GridView measures and lays a cell to one column: this header spans the grid's width.
+                override fun onMeasure(wSpec: Int, hSpec: Int) {
+                    val gridW = grid.width - grid.paddingLeft - grid.paddingRight
+                    val w = if (gridW > 0) gridW else android.view.View.MeasureSpec.getSize(wSpec) * cols
+                    super.onMeasure(android.view.View.MeasureSpec.makeMeasureSpec(w, android.view.View.MeasureSpec.EXACTLY), hSpec)
                 }
-                .also {
-                    privateLockedView = it
-                    content.addView(it, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
+
+                override fun layout(l: Int, t: Int, r: Int, b: Int) {
+                    val gridW = grid.width - grid.paddingLeft - grid.paddingRight
+                    val w = if (gridW > 0) gridW else r - l
+                    super.layout(l, t, l + w, b)
                 }
+            }
+        row.orientation = LinearLayout.HORIZONTAL
+        row.gravity = Gravity.CENTER_VERTICAL
+        row.minimumHeight = (48 * a.dp).toInt()
+        row.setPaddingRelative((16 * a.dp).toInt(), (6 * a.dp).toInt(), (8 * a.dp).toInt(), (6 * a.dp).toInt())
+        row.addView(
+            a.text(a.getString(R.string.private_space), 14f, m3.onSurface, medium = true).apply {
+                setSingleLine(true)
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            },
+            LinearLayout.LayoutParams(0, -2, 1f),
+        )
+        if (locked) {
+            row.addView(
+                sectionButton(a.getString(R.string.unlock)) {
+                    revealPrivate = true
+                    a.repo.spaces.setPrivateLocked(false)
+                },
+            )
+            return row
+        }
+        a.repo.spaces.privateInstall()?.let { sender ->
+            row.addView(sectionButton(a.getString(R.string.private_install_button)) { openSender(sender, "app store in Private Space") })
+        }
+        a.repo.spaces.privateSettings()?.let { sender ->
+            row.addView(sectionButton(a.getString(R.string.settings)) { openSender(sender, "Private Space settings") })
+        }
+        row.addView(
+            sectionButton(a.getString(R.string.lock)) {
+                revealPrivate = false
+                a.repo.spaces.setPrivateLocked(true)
+            },
+        )
+        return row
+    }
 
     /** As Nova: the most-launched apps in their own row above the list, in every style; they stay in the list too. */
     private val frequentRow =
@@ -719,51 +765,6 @@ class Drawer(private val a: MainActivity) {
             orientation = LinearLayout.VERTICAL
             visibility = View.GONE
         }
-
-    private fun buildPrivateBar() {
-        privateBar.removeAllViews()
-        val locked = a.repo.spaces.privateLocked
-        privateBar.addView(
-            a.text(
-                a.getString(if (locked) R.string.private_locked else R.string.private_space),
-                14f,
-                m3.onSurfaceVariant,
-                medium = true,
-            ),
-            LinearLayout.LayoutParams(0, -2, 1f),
-        )
-        // Install apps into the space: Android opens the app store inside it. Hidden with no store installed.
-        // ponytail: checks for a store in the main profile, not the space; a store only in the space hides the button.
-        val hasStore =
-            a.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MARKET), 0) !=
-                null
-        val market =
-            if (!locked && hasStore && android.os.Build.VERSION.SDK_INT >= 35)
-                a.repo.spaces.privateUser?.let { u ->
-                    runCatching { a.launcherApps.getAppMarketActivityIntent(null, u) }.getOrNull()
-                }
-            else null
-        if (market != null)
-            privateBar.addView(
-                a.iconButton("download", a.getString(R.string.private_install), m3.onSurfaceVariant) {
-                    runCatching {
-                        val opts = dev.vulcanlauncher.home.balActivityOptions()
-                        if (opts != null) a.startIntentSender(market, null, 0, 0, 0, opts)
-                        else a.startIntentSender(market, null, 0, 0, 0)
-                    }
-                        .onFailure { android.util.Log.w("Vulcan", "can't open the app store in Private Space", it) }
-                },
-            )
-        privateBar.addView(
-            a.iconButton(
-                if (locked) "unlock" else "lock",
-                a.getString(if (locked) R.string.private_unlock else R.string.private_lock),
-                m3.onSurfaceVariant,
-            ) {
-                a.repo.spaces.setPrivateLocked(!locked)
-            },
-        )
-    }
 
     private val motion = DrawerMotion(a, this)
 
@@ -878,7 +879,6 @@ class Drawer(private val a: MainActivity) {
                 if (style != DrawerStyle.PAGES) addView(frequentRow, LinearLayout.LayoutParams(-1, -2))
                 addView(tabScroll, LinearLayout.LayoutParams(-1, -2))
                 if (style == DrawerStyle.PAGES) addView(frequentRow, LinearLayout.LayoutParams(-1, -2))
-                addView(privateBar, LinearLayout.LayoutParams(-1, -2).apply { setMargins(pad, 0, pad / 2, 0) })
                 if (!bottomControls) addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
                 if (pageIndicator != null) addView(pageIndicator, LinearLayout.LayoutParams(-1, (18 * a.dp).toInt()))
                 if (bottomBar) addView(bar, barParams)
@@ -1192,12 +1192,14 @@ class Drawer(private val a: MainActivity) {
             if (grid.isStackFromBottom)
                 (n - 1 downTo 0).firstOrNull { grid.getChildAt(it).bottom <= grid.height - grid.paddingBottom }
             else (0 until n).firstOrNull { grid.getChildAt(it).top >= grid.paddingTop }
-        return maxOf(0, grid.firstVisiblePosition + (i ?: 0) - adapter.lead)
+        return maxOf(0, adapter.entryIndexAt(maxOf(0, grid.firstVisiblePosition + (i ?: 0) - adapter.lead)))
     }
 
     /** A selection in touch mode lays its row out at the end the list is stacked from: where [anchorApp] was. */
     private fun scrollToApp(app: Int) {
-        grid.setSelection((adapter.lead + app).coerceIn(0, maxOf(0, adapter.count - 1)))
+        grid.setSelection(
+            (adapter.lead + adapter.displayPositionOf(app)).coerceIn(0, maxOf(0, adapter.count - 1)),
+        )
     }
 
     /**
@@ -1243,6 +1245,7 @@ class Drawer(private val a: MainActivity) {
     /** Opens the drawer directly onto [targetTab] (e.g. `"private"` from a gesture or action shortcut, #149). */
     fun showTab(targetTab: String) {
         restoreScroll = -1
+        if (targetTab == "private") revealPrivate = true
         tab = targetTab
         search.setText("")
         prepare()
@@ -1252,6 +1255,21 @@ class Drawer(private val a: MainActivity) {
         }
         keyboardOnOpen = false
         motion.settle(open = true)
+    }
+
+    /** Scrolls the list (or pages) to the private space section header, when it is shown. */
+    private fun revealPrivateSection() {
+        if (style == DrawerStyle.PAGES) {
+            if (search.text.isNotBlank()) return
+            val at = privateHeaderPage
+            if (at >= 0) {
+                pager.snapTo(at, animate = false)
+                pageIndicator?.position = at.toFloat()
+            }
+            return
+        }
+        val pos = adapter.privateHeaderPosition()
+        if (pos >= 0) a.afterLayout(grid) { grid.setSelection(pos) }
     }
 
     /** Opens with [text] searched: what a speech-to-text app heard for the mic (#128). */
@@ -1406,6 +1424,7 @@ class Drawer(private val a: MainActivity) {
             a.looks.all(),
             a.repo.spaces.privateUser,
             a.repo.spaces.privateLocked,
+            a.repo.spaces.privateEntryHidden(),
             showHidden,
         )
 
@@ -1457,6 +1476,7 @@ class Drawer(private val a: MainActivity) {
         val workTab = a.workTabShown() && work.isNotEmpty()
         private val private = snapshot.values.filter { spaces.isPrivate(it) }.map { it.key }.toSet()
         val privateTab = spaces.privateUser != null
+        val privateSection = privateTab && !(spaces.privateLocked && spaces.privateEntryHidden())
         // All apps can be hidden while there's a tab to show instead; its folders then show on that tab.
         val homeTab =
             groups.firstOrNull { it.type == GroupType.TAB }?.takeIf { a.store.data.getBoolean(ALL_HIDDEN, false) }?.name
@@ -1593,13 +1613,15 @@ class Drawer(private val a: MainActivity) {
                 }
         val groups = lists.groups
         homeTab = lists.homeTab
+        if (tab == "private") {
+            revealPrivate = lists.privateSection
+            tab = homeTab
+        }
         if (
             tab == "work" && !lists.workTab ||
-                tab == "private" && !lists.privateTab ||
                 tab == "" && homeTab != "" ||
                 tab.isNotEmpty() &&
                     tab != "work" &&
-                    tab != "private" &&
                     groups.none { it.name == tab && it.type == GroupType.TAB }
         )
             tab = homeTab
@@ -1649,7 +1671,25 @@ class Drawer(private val a: MainActivity) {
                                 } else a.workspace.snapTo(f.page, animate = false)
                                 a.openFolder(f)
                             }
-                        }
+                        } +
+                        // Android 16+ may hide the locked space's entry point: search reaches its unlock prompt.
+                        (if (
+                            lists.privateTab &&
+                                a.repo.spaces.privateLocked &&
+                                a.repo.spaces.privateEntryHidden() &&
+                                privateSpaceMatches(a.getString(R.string.private_space), q)
+                        )
+                            listOf(
+                                Entry.ActionE(
+                                    a.getString(R.string.private_space),
+                                    GlyphIcon(m3.primaryContainer, m3.onPrimaryContainer, symbol = "lock"),
+                                ) {
+                                    search.setText("")
+                                    revealPrivate = true
+                                    a.repo.spaces.setPrivateLocked(false)
+                                },
+                            )
+                        else emptyList())
                 val settings = places + s.settingsHits(q) + s.vulcanHits(q)
                 // With web search on: the web, then maps, video and store for every query. Off: the store alone, when
                 // no app matched.
@@ -1669,6 +1709,11 @@ class Drawer(private val a: MainActivity) {
                 found?.cancel()
                 entriesOf(tab)
             }
+        // The private space is a section at the end of the main list: its header, then its apps while unlocked.
+        if (q.isEmpty() && tab == homeTab && lists.privateSection) {
+            val locked = a.repo.spaces.privateLocked
+            entries = entries + Entry.PrivateHeaderE(locked) + (if (locked) emptyList() else lists.of("private"))
+        }
         // As Nova: the row sits above the tabs and stays whichever tab is open.
         buildFrequent(
             if (q.isEmpty()) lists.frequentList else emptyList(),
@@ -1681,15 +1726,13 @@ class Drawer(private val a: MainActivity) {
         empty.text = a.getString(R.string.no_apps_match, q)
         empty.visibility = if (q.isNotEmpty() && entries.none { it !is Entry.WebE }) View.VISIBLE else View.GONE
         // The user's tabs with Work at its place among them, hidden tabs counted so hiding one doesn't move Work.
-        buildTabs(groups, lists.tabOrder, lists.privateTab, q.isEmpty())
-        // Locked, the centred lock takes over; the bar (state, install, lock) is for the open space.
-        val locked = a.repo.spaces.privateLocked
-        if (q.isEmpty() && tab == "private" && locked) ensurePrivateLockedView().visibility = View.VISIBLE
-        else privateLockedView?.visibility = View.GONE
-        privateBar.visibility = if (q.isEmpty() && tab == "private" && !locked) View.VISIBLE else View.GONE
-        if (privateBar.visibility == View.VISIBLE) buildPrivateBar()
+        buildTabs(groups, lists.tabOrder, q.isEmpty())
         val prefetchStart = if (restoreScroll >= 0 && q.isEmpty() && !forgetScroll) adapter.lead + restoreScroll else 0
         showEntries()
+        if (revealPrivate) {
+            revealPrivate = false
+            revealPrivateSection()
+        }
         // Queue a modest lookahead only *after* GridView lays out and queues visible cells, so off-screen prefetches
         // never jump ahead of the visible viewport.
         if (style != DrawerStyle.PAGES || q.isNotEmpty()) {
@@ -1803,7 +1846,7 @@ class Drawer(private val a: MainActivity) {
         // The chip and the tick come as the finger lets go, not after the slide: switching fast felt laggy (#97).
         if (landed != null) {
             tab = landed
-            cachedLists?.let { buildTabs(it.groups, it.tabOrder, it.privateTab, search.text.isBlank()) }
+            cachedLists?.let { buildTabs(it.groups, it.tabOrder, search.text.isBlank()) }
             root.tick()
         }
         val alive = a.lifetime.token()
@@ -1837,8 +1880,8 @@ class Drawer(private val a: MainActivity) {
         animation.start()
     }
 
-    /** [order]: the tab keys after All apps and Private, "work" among the user's tab names. */
-    private fun buildTabs(groups: List<Group>, order: List<String>, privateTab: Boolean, show: Boolean) {
+    /** [order]: the tab keys after All apps, "work" among the user's tab names. */
+    private fun buildTabs(groups: List<Group>, order: List<String>, show: Boolean) {
         if (!show) {
             if (tabScroll.visibility != View.GONE) tabScroll.visibility = View.GONE
             if (tabKeys.isNotEmpty()) tabKeys = emptyList()
@@ -1847,7 +1890,6 @@ class Drawer(private val a: MainActivity) {
         tabs.removeAllViews()
         val names =
             (if (homeTab == "") listOf("" to a.allTabName()) else emptyList()) +
-                (if (privateTab) listOf("private" to a.getString(R.string.tab_private)) else emptyList()) +
                 order.map { it to if (it == "work") a.getString(R.string.tab_work) else it }
         tabScroll.visibility = if (names.size > 1 && !tabBarOff) View.VISIBLE else View.GONE
         tabKeys = if (names.size > 1) names.map { it.first } else emptyList()
@@ -1897,7 +1939,7 @@ class Drawer(private val a: MainActivity) {
                         refresh()
                     }
                     if (key == "") onHold { a.editAllTab() }
-                    else if (key != "work" && key != "private")
+                    else if (key != "work")
                         onHold { groups.firstOrNull { it.name == key && it.type == GroupType.TAB }?.let(a::editGroup) }
                 },
             )
@@ -2038,24 +2080,65 @@ class Drawer(private val a: MainActivity) {
         }
     }
 
+    /** The page the private space section starts on, -1 without one; set by [buildPages]. */
+    private var privateHeaderPage = -1
+
     private fun buildPages() {
         val page =
             pendingPage?.also { pendingPage = null }
                 ?: pager
                     .current // kept through a rebuild; forgetPosition() does the reset when positions aren't remembered
         pager.removeAllViews()
-        val chunks = entries.chunked(cols * rows).ifEmpty { listOf(emptyList()) }
-        val target = page.coerceIn(0, chunks.size - 1)
+        val pages = ArrayList<MutableList<Pair<Entry, CellLayout.CellParams>>>()
+        var cells = ArrayList<Pair<Entry, CellLayout.CellParams>>()
+        var col = 0
+        var row = 0
+        privateHeaderPage = -1
+        fun nextPage() {
+            pages += cells
+            cells = ArrayList()
+            col = 0
+            row = 0
+        }
+        for (e in entries) {
+            if (e is Entry.PrivateHeaderE) {
+                if (col != 0) {
+                    row++
+                    col = 0
+                }
+                if (row >= rows) nextPage()
+                if (privateHeaderPage < 0) privateHeaderPage = pages.size
+                cells += e to CellLayout.CellParams(0, row, cols, 1)
+                row++
+                col = 0
+            } else {
+                if (row >= rows) nextPage()
+                cells += e to CellLayout.CellParams(col, row, 1, 1)
+                col++
+                if (col >= cols) {
+                    col = 0
+                    row++
+                }
+            }
+        }
+        pages += cells
+        if (pages.isEmpty()) pages += ArrayList()
+        val target = page.coerceIn(0, pages.size - 1)
         val deferredLoads = ArrayList<Pair<IconView, App>>()
-        chunks.forEachIndexed { pageIdx, chunk ->
+        pages.forEachIndexed { pageIdx, chunk ->
             pager.addView(
                 CellLayout(a, cols, rows, 0).apply {
-                    chunk.forEachIndexed { i, e ->
+                    for ((e, params) in chunk) {
+                        val v =
+                            if (e is Entry.PrivateHeaderE) privateHeaderView(e.locked)
+                            else entryView(e, deferLoad = if (pageIdx == target) null else deferredLoads)
                         addView(
-                            entryView(e, deferLoad = if (pageIdx == target) null else deferredLoads).apply {
-                                layoutParams = CellLayout.CellParams(i % cols, i / cols, 1, 1)
-                                setOnClickListener { v -> open(e, v) }
-                                onHold { v -> longPress(e, v) }
+                            v.apply {
+                                layoutParams = params
+                                if (e !is Entry.PrivateHeaderE) {
+                                    setOnClickListener { v -> open(e, v) }
+                                    onHold { v -> longPress(e, v) }
+                                }
                             },
                         )
                     }
@@ -2171,6 +2254,7 @@ class Drawer(private val a: MainActivity) {
                     badgeStyle,
                     "",
                 )
+            is Entry.PrivateHeaderE -> IconView(a, "", GlyphIcon(m3.primaryContainer, m3.onPrimaryContainer, text = ""), iconStyle, badgeStyle, "")
             is Entry.ActionE ->
                 IconView(a, e.label, e.icon, iconStyle, badgeStyle, "").apply {
                     e.spoken?.let { contentDescription = it }
@@ -2276,6 +2360,7 @@ class Drawer(private val a: MainActivity) {
                         a.toast(R.string.cant_open, e.name)
                     }
             is Entry.ActionE -> e.run(v)
+            is Entry.PrivateHeaderE -> Unit
         }
     }
 
@@ -2287,7 +2372,8 @@ class Drawer(private val a: MainActivity) {
             is Entry.FolderE -> a.drag.startDrag(v, e.group)
             is Entry.WebE,
             is Entry.ContactE,
-            is Entry.ActionE -> {}
+            is Entry.ActionE,
+            is Entry.PrivateHeaderE -> {}
         }
     }
 
@@ -2532,11 +2618,12 @@ class Drawer(private val a: MainActivity) {
         override fun notifyDataSetChanged() {
             // From the list itself (drawerSections), so the index can't disagree with it; search results have none.
             if (indexed) {
+                val main = if (search.text.isNotBlank()) emptyList() else mainEntries()
                 sections =
                     if (search.text.isNotBlank()) emptyList()
                     else
                         drawerSections(
-                            entries,
+                            main,
                             { e ->
                                 when (e) {
                                     is Entry.AppE -> a.repo.label(e.app)
@@ -2552,22 +2639,84 @@ class Drawer(private val a: MainActivity) {
             super.notifyDataSetChanged()
         }
 
+        private fun headerIndex() = entries.indexOfFirst { it is Entry.PrivateHeaderE }
+
+        private fun mainEntries(): List<Entry> {
+            val h = headerIndex()
+            return if (h >= 0) entries.subList(0, h) else entries
+        }
+
+        /** Cells the grid holds: the main list, pad cells up to the section header, the header row, then its apps. */
+        private fun displayCount(): Int {
+            val h = headerIndex()
+            if (h < 0) return entries.size
+            val headerPos = (h + cols - 1) / cols * cols
+            return headerPos + cols + (entries.size - h - 1)
+        }
+
+        private fun itemAt(displayPos: Int): Entry? {
+            val h = headerIndex()
+            if (h < 0) return entries.getOrNull(displayPos)
+            val headerPos = (h + cols - 1) / cols * cols
+            return when {
+                headerPos == displayPos -> entries[h]
+                displayPos < h -> entries.getOrNull(displayPos)
+                displayPos < headerPos -> null
+                displayPos < headerPos + cols -> null
+                else -> entries.getOrNull(h + 1 + (displayPos - headerPos - cols))
+            }
+        }
+
+        /** The entries index a display position stands for, for remembering and restoring the scroll. */
+        fun entryIndexAt(displayPos: Int): Int {
+            val h = headerIndex()
+            if (h < 0) return displayPos
+            val headerPos = (h + cols - 1) / cols * cols
+            return if (displayPos <= h) displayPos else h + 1 + (displayPos - headerPos - cols).coerceAtLeast(0)
+        }
+
+        /** The display position an entries index takes, for scrolling to it. */
+        fun displayPositionOf(entryIndex: Int): Int {
+            val h = headerIndex()
+            if (h < 0 || entryIndex <= h) return entryIndex
+            val headerPos = (h + cols - 1) / cols * cols
+            return headerPos + cols + (entryIndex - h - 1)
+        }
+
+        /** Grid position of the private space header, -1 without one. */
+        fun privateHeaderPosition(): Int {
+            val h = headerIndex()
+            if (h < 0) return -1
+            return lead + (h + cols - 1) / cols * cols
+        }
+
         // Stacked from the bottom, GridView right-aligns the short row; padding to whole rows keeps results reading
         // left to right.
-        override fun getCount() = if (grid.isStackFromBottom) (entries.size + cols - 1) / cols * cols else entries.size
+        override fun getCount() =
+            if (grid.isStackFromBottom) (displayCount() + cols - 1) / cols * cols else displayCount()
 
         /** Fill from bottom pads before the apps, so the short row is the top one and the bottom row is full (#33). */
         val lead
-            get() = if (stackFromBottom) count - entries.size else 0
+            get() = if (stackFromBottom) count - displayCount() else 0
 
-        override fun getItem(pos: Int) = entries.getOrNull(pos - lead)
+        override fun getItem(pos: Int) = itemAt(pos - lead)
 
         override fun getItemId(pos: Int) = pos.toLong()
 
         override fun isEnabled(pos: Int) = getItem(pos) != null
 
         override fun getView(pos: Int, convert: View?, parent: ViewGroup): View {
-            return (getItem(pos)
+            val item = getItem(pos)
+            if (item is Entry.PrivateHeaderE) {
+                return privateHeaderView(item.locked).apply {
+                    layoutParams =
+                        android.widget.AbsListView.LayoutParams(
+                            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                            android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                        )
+                }
+            }
+            return (item
                     ?.let { entryView(it, convert) }
                     ?.apply {
                         if (style == DrawerStyle.LIST) setPaddingRelative((8 * a.dp).toInt(), 0, 0, 0)
@@ -2575,9 +2724,8 @@ class Drawer(private val a: MainActivity) {
                         // plain view will do:
                         // a real one (a folder, a contact) resolved icons or decoded a photo just to be hidden.
                     }
-                    ?: (if (cells.rowHeight > 0) View(a) else entryView(entries[0])).apply {
-                        visibility = View.INVISIBLE
-                    })
+                    ?: (if (cells.rowHeight > 0) View(a) else entries.firstOrNull()?.let { entryView(it) } ?: View(a))
+                        .apply { visibility = View.INVISIBLE })
                 .apply {
                     if (style == DrawerStyle.LIST) return@apply
                     // Kept, not replaced: GridView marks the first cell it measures forceAdd, and new params lost that,

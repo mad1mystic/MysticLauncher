@@ -690,6 +690,7 @@
     <string name="private_lock">Lock Private Space</string>
     <string name="private_unlock">Unlock Private Space</string>
     <string name="private_install">Install apps in Private Space</string>
+    <string name="private_install_button">Install</string>
     <string name="search_web_for">Search “%1$s”</string>
     <string name="search_timer">Timer %1$s</string>
     <string name="search_alarm">Alarm %1$s</string>

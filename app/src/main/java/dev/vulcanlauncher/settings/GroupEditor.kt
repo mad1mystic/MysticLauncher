@@ -682,7 +682,6 @@ fun SettingsActivity.tabsLink(): View {
     val names =
         listOfNotNull(
             allTabName().takeIf { allShown },
-            getString(R.string.tab_private).takeIf { home.repo.spaces.privateUser != null },
         ) +
             withWorkSlot(tabs.map { it.name }, store.data.workAt())
                 .filter { if (it == WORK_SLOT) hasWork else tabs.none { t -> t.name == it && t.hidden } }
@@ -827,7 +826,6 @@ fun SettingsActivity.tabsPage(list: LinearLayout) {
     val shownNames =
         listOfNotNull(
             allTabName().takeIf { allShown },
-            getString(R.string.tab_private).takeIf { home.repo.spaces.privateUser != null },
         ) +
             withWorkSlot(tabs.map { it.name }, workAt)
                 .filter { if (it == WORK_SLOT) hasWork && workShown else tabs.none { t -> t.name == it && t.hidden } }
@@ -1008,12 +1006,7 @@ fun SettingsActivity.tabsPage(list: LinearLayout) {
         }
     if (movable.size > 1) movable.forEach { (it as LinearLayout).addView(reorder.handle(it)) }
     val newTab = listItem(symbol("add", m3.primary), getString(R.string.new_tab)) { newGroup(GroupType.TAB) }
-    // Private Space is the system's: always right after All apps, as the preview shows, and not hidden from here.
-    val privateRow =
-        if (home.repo.spaces.privateUser != null)
-            listItem(null, getString(R.string.tab_private), getString(R.string.tab_private_fixed), onClick = null)
-        else null
-    panel(list, getString(R.string.tabs_in_bar), listOfNotNull(allRow, privateRow) + movable + newTab)
+    panel(list, getString(R.string.tabs_in_bar), listOfNotNull(allRow) + movable + newTab)
     if (tabs.isNotEmpty())
         list.addView(
             text(getString(R.string.tabs_hint), 13f, m3.onSurfaceVariant).apply {
@@ -1523,7 +1516,6 @@ fun VulcanActivity.editAllTab() {
             ?: getString(R.string.tab_work).takeIf {
                 home.repo.apps.values.any { home.repo.spaces.isWork(it) } && workTabShown()
             }
-            ?: getString(R.string.tab_private).takeIf { home.repo.spaces.privateUser != null }
     rows.addView(
         listItem(symbol("palette"), getString(R.string.tab_color), trailing = dot) {
             pickTabColor(

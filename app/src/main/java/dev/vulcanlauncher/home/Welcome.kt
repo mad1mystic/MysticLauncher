@@ -456,7 +456,7 @@ class WelcomeView(private val a: MainActivity, import: ImportedBackup? = null) :
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             val hello = step == "hello"
-            addView(
+            val heading =
                 title(
                     if (hello) a.getString(R.string.app_name)
                     else
@@ -464,8 +464,19 @@ class WelcomeView(private val a: MainActivity, import: ImportedBackup? = null) :
                             if (step == "home") R.string.welcome_home_title else R.string.welcome_setup_title,
                         ),
                     if (hello) 56f else 32f,
-                ),
-            )
+                )
+            if (hello) {
+                // A long app name (MysticLauncher) fits on one line: it shrinks rather than wrapping a stray letter.
+                heading.setSingleLine(true)
+                heading.maxLines = 1
+                heading.setAutoSizeTextTypeUniformWithConfiguration(
+                    24,
+                    56,
+                    2,
+                    android.util.TypedValue.COMPLEX_UNIT_SP,
+                )
+            }
+            addView(heading, LinearLayout.LayoutParams(-1, -2))
             addView(
                 body(
                     when (step) {

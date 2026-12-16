@@ -1,6 +1,8 @@
 package dev.vulcanlauncher.model
 
+import android.content.IntentSender
 import android.content.pm.LauncherApps
+import android.content.pm.LauncherUserInfo
 import android.os.Build
 import android.os.Process
 import android.os.UserHandle
@@ -87,6 +89,7 @@ fun shows(surface: Surface, kind: Profile, hidden: Boolean, reveal: Boolean = fa
 
 class Spaces(private val um: UserManager, private val launcherApps: LauncherApps, private val store: Store) {
     @Volatile private var kinds = emptyMap<UserHandle, Profile>()
+    @Volatile private var privateVisible = true
     @Volatile private var states = emptyMap<UserHandle, SpaceState>()
     // ponytail: kept in memory only, so after a restart the first press of the work switch learns it again.
     private val refused = HashSet<UserHandle>()
@@ -106,6 +109,11 @@ class Spaces(private val um: UserManager, private val launcherApps: LauncherApps
                 )
         }
         states = profiles.associateWith(::stateNow)
+        val p = kinds.entries.firstOrNull { it.value == Profile.PRIVATE }?.key
+        privateVisible =
+            p == null ||
+                !Build.MANUFACTURER.equals("samsung", ignoreCase = true) ||
+                runCatching { launcherApps.getActivityList(null, p).isNotEmpty() }.getOrDefault(false)
     }
 
     /** Asked of Android now, for a profile [load] may not have seen. */
@@ -120,7 +128,31 @@ class Spaces(private val um: UserManager, private val launcherApps: LauncherApps
      * ACCESS_HIDDEN_PROFILES.
      */
     val privateUser
-        get() = kinds.entries.firstOrNull { it.value == Profile.PRIVATE }?.key
+        get() =
+            if (privateVisible) kinds.entries.firstOrNull { it.value == Profile.PRIVATE }?.key else null
+
+    /** Android 16+: the system asks launchers to hide the locked space's entry point until it is unlocked. */
+    fun privateEntryHidden(): Boolean {
+        val u = privateUser ?: return false
+        if (Build.VERSION.SDK_INT < 36) return false
+        return runCatching {
+            launcherApps.getLauncherUserInfo(u)?.userConfig?.getBoolean(LauncherUserInfo.PRIVATE_SPACE_ENTRYPOINT_HIDDEN) ==
+                true
+        }.getOrDefault(false)
+    }
+
+    /** Android 16+: the system's private space settings screen to open. */
+    fun privateSettings(): IntentSender? {
+        if (Build.VERSION.SDK_INT < 36 || privateUser == null) return null
+        return runCatching { launcherApps.privateSpaceSettingsIntent }.getOrNull()
+    }
+
+    /** The app store opened inside the private space, to install into it; null when unavailable. */
+    fun privateInstall(): IntentSender? {
+        val u = privateUser ?: return null
+        if (Build.VERSION.SDK_INT < 35 || privateLocked) return null
+        return runCatching { launcherApps.getAppMarketActivityIntent(null, u) }.getOrNull()
+    }
 
     /** A locked Private Space shows none of its apps, anywhere. */
     val privateLocked
