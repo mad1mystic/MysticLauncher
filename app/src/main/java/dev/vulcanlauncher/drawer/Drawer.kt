@@ -748,8 +748,9 @@ class Drawer(private val a: MainActivity) {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = (48 * a.dp).toInt()
-            // A gap above separates the section from the last row of main apps, as Supernova's header has.
-            setPaddingRelative((16 * a.dp).toInt(), (22 * a.dp).toInt(), (8 * a.dp).toInt(), (8 * a.dp).toInt())
+            // A wide gap above separates the section from the last row of main apps, while the header text sits
+            // close to its own first row of apps below.
+            setPaddingRelative((16 * a.dp).toInt(), (34 * a.dp).toInt(), (8 * a.dp).toInt(), 0)
             addView(
                 a.text(a.getString(R.string.private_space), 14f, labelInk, medium = true).apply {
                     setSingleLine(true)
