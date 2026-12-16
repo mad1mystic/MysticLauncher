@@ -428,7 +428,18 @@ class Drawer(private val a: MainActivity) {
     internal val ownBg = a.looks.colors(a.darkPanels)["drawer"]
     /** The selected tab's fill: the drawer's accent when it has one, else the legend ink. */
     private val tabMark = a.drawerTabFill(m3.onSurface)
-    private val style = a.looks.drawerStyle()
+    /**
+     * The drawer's style. With a Private Space section the paged style can't keep the section's header and apps
+     * together with the main list on one page (a full page leaves no room), while Supernova's section is simply the
+     * tail of one scrolling list — so with a Private Space profile the drawer scrolls as the grid does instead of
+     * paginating.
+     */
+    private val style =
+        a.looks.drawerStyle().let {
+            val space = a.repo.spaces
+            val hasPrivate = space.privateUser != null && !(space.privateLocked && space.privateEntryHidden())
+            if (it == DrawerStyle.PAGES && hasPrivate) DrawerStyle.GRID else it
+        }
     private val screen = a.resources.displayMetrics
     // Columns and rows are set for portrait; landscape gets more columns and fewer rows of the same-size cells.
     private val gridCols = drawerGridCols(a.looks, screen)
@@ -737,7 +748,8 @@ class Drawer(private val a: MainActivity) {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = (48 * a.dp).toInt()
-            setPaddingRelative((16 * a.dp).toInt(), (6 * a.dp).toInt(), (8 * a.dp).toInt(), (6 * a.dp).toInt())
+            // A gap above separates the section from the last row of main apps, as Supernova's header has.
+            setPaddingRelative((16 * a.dp).toInt(), (22 * a.dp).toInt(), (8 * a.dp).toInt(), (8 * a.dp).toInt())
             addView(
                 a.text(a.getString(R.string.private_space), 14f, labelInk, medium = true).apply {
                     setSingleLine(true)
@@ -2108,38 +2120,14 @@ class Drawer(private val a: MainActivity) {
                     .current // kept through a rebuild; forgetPosition() does the reset when positions aren't remembered
         pager.removeAllViews()
         val pages = ArrayList<MutableList<Pair<Entry, CellLayout.CellParams>>>()
-        val pageRowsUsed = ArrayList<Int>()
         var cells: MutableList<Pair<Entry, CellLayout.CellParams>> = ArrayList()
         var col = 0
         var row = 0
         privateHeaderPage = -1
-        val headerIdx = entries.indexOfFirst { it is Entry.PrivateHeaderE }
-        val hasPrivateApps = headerIdx in 0 until entries.lastIndex
-        // Supernova's section is the tail of one continuous list, aligned to the same grid: the header spans
-        // full width on its own row (the main row above it keeps its blank remainder), then the private apps
-        // flow left-aligned in the same columns, their last row left-aligned too. In the paged style that tail
-        // must not spill onto page 2 while the main list fits page 1, so when main + header + all private apps
-        // need only a few rows more than a page holds, the first page takes those extra rows (its cells shrink
-        // to fit; capped at a quarter more rows so they stay readable). Beyond the cap the section flows
-        // through the pages as the main list does, and a header stranded on a page's last row moves on.
-        val privateCount = if (headerIdx >= 0) entries.size - headerIdx - 1 else 0
-        val sectionRowsTotal =
-            if (headerIdx >= 0)
-                (headerIdx + cols - 1) / cols + 1 + (privateCount + cols - 1) / cols
-            else 0
-        var pageLimit =
-            if (
-                hasPrivateApps &&
-                    sectionRowsTotal > rows &&
-                    sectionRowsTotal <= rows + maxOf(2, rows / 4)
-            )
-                sectionRowsTotal
-            else rows
+        val hasPrivateApps = entries.any { it is Entry.PrivateHeaderE } && entries.last() !is Entry.PrivateHeaderE
         fun nextPage() {
             pages += cells
-            pageRowsUsed += pageLimit
             cells = ArrayList()
-            pageLimit = rows
             col = 0
             row = 0
         }
@@ -2149,24 +2137,14 @@ class Drawer(private val a: MainActivity) {
                     row++
                     col = 0
                 }
-                // Keep the private section (header + all its apps) together on one page: never split it
-                // across pages. If there isn't room for the whole section here, move it to the next page
-                // as a unit. On page 1, expand the limit within the cap to try to keep it on page 1.
-                val sectionRows = 1 + (privateCount + cols - 1) / cols
-                if (row + sectionRows > pageLimit) {
-                    val maxLimit = rows + maxOf(2, rows / 4)
-                    if (pageLimit == rows && row + sectionRows <= maxLimit) {
-                        pageLimit = row + sectionRows
-                    } else {
-                        nextPage()
-                    }
-                }
+                // The header is a full-width row, and a page's last row would strand it from its apps: move it on.
+                if (row >= rows || (row > 0 && hasPrivateApps && row == rows - 1)) nextPage()
                 if (privateHeaderPage < 0) privateHeaderPage = pages.size
                 cells += e to CellLayout.CellParams(0, row, cols, 1)
                 row++
                 col = 0
             } else {
-                if (row >= pageLimit) nextPage()
+                if (row >= rows) nextPage()
                 cells += e to CellLayout.CellParams(col, row, 1, 1)
                 col++
                 if (col >= cols) {
@@ -2176,13 +2154,12 @@ class Drawer(private val a: MainActivity) {
             }
         }
         pages += cells
-        pageRowsUsed += pageLimit
         if (pages.isEmpty()) pages.add(ArrayList())
         val target = page.coerceIn(0, pages.size - 1)
         val deferredLoads = ArrayList<Pair<IconView, App>>()
         pages.forEachIndexed { pageIdx, chunk ->
             pager.addView(
-                CellLayout(a, cols, pageRowsUsed.getOrElse(pageIdx) { rows }, 0).apply {
+                CellLayout(a, cols, rows, 0).apply {
                     for ((e, params) in chunk) {
                         val v =
                             if (e is Entry.PrivateHeaderE) privateHeaderView(e.locked)

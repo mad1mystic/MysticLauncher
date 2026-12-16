@@ -96,7 +96,7 @@ fun MainActivity.searchPill(height: Float, palette: Palette = m3): LinearLayout 
         setPadding((18 * dp).toInt(), 0, ((if (buttons.isEmpty()) 18 else 6) * dp).toInt(), 0)
         when (logo) {
             "search" -> symbol("search", ink, 22f)
-            "vulcan" -> VulcanMark(ink, (26 * dp).toInt(), (18 * dp).toInt())
+            "vulcan" -> VulcanMark(resources, (26 * dp).toInt(), (18 * dp).toInt())
             else -> null
         }?.let { mark ->
             addView(
@@ -134,16 +134,19 @@ fun MainActivity.searchPill(height: Float, palette: Palette = m3): LinearLayout 
 }
 
 /**
- * Vulcan's mark for the search bar: the launcher icon's sun over its horizon (ic_launcher_foreground.xml), the sun in
- * the brand orange and the horizon in the bar's [ink], so it reads on a light bar too.
+ * The launcher's mark for the search bar: Mystify's magenta-red lotus icon, the same mark as the launcher icon.
  */
-private class VulcanMark(ink: Int, private val w: Int, private val h: Int) : android.graphics.drawable.Drawable() {
-    private val lotus =
-        android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = LOTUS_MAGENTA }
+private class VulcanMark(
+    private val res: android.content.res.Resources,
+    private val w: Int,
+    private val h: Int,
+) : android.graphics.drawable.Drawable() {
+    private val paint =
+        android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG)
 
     override fun draw(canvas: android.graphics.Canvas) {
-        val size = minOf(bounds.width(), bounds.height()) * 0.92f
-        drawMagentaLotus(canvas, bounds.exactCenterX(), bounds.exactCenterY(), size, lotus)
+        val size = minOf(bounds.width(), bounds.height()) * 1.12f
+        drawLotusMark(canvas, res, bounds.exactCenterX(), bounds.exactCenterY(), size, paint)
     }
 
     override fun getIntrinsicWidth() = w
@@ -151,10 +154,12 @@ private class VulcanMark(ink: Int, private val w: Int, private val h: Int) : and
     override fun getIntrinsicHeight() = h
 
     override fun setAlpha(alpha: Int) {
-        lotus.alpha = alpha
+        paint.alpha = alpha
     }
 
-    override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {}
+    override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {
+        paint.colorFilter = colorFilter
+    }
 
     @Deprecated("Deprecated in Java") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
 }

@@ -4,11 +4,12 @@ import android.animation.ValueAnimator
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Path
-import android.graphics.RadialGradient
-import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
@@ -1040,80 +1041,27 @@ class WelcomeView(private val a: MainActivity, import: ImportedBackup? = null) :
 }
 
 /**
- * The Mystify lotus logo in neon magenta-red, drawn straight onto the charcoal with its glow and sparkles, as
- * Mystify's own yellow lotus mark. On first show it settles in (glowing up) while its sparkles twinkle. Geometry
- * follows the launcher icon's (ic_launcher_foreground.xml), which carries the same lotus.
+ * The Mystify lotus mark in neon magenta-red (#FF2E97): Mystify's own yellow launcher icon recolored, so the filled
+ * lotus silhouette, its glow and its plus-shaped sparkles are exactly the same shape (drawable-nodpi/ic_lotus.png).
+ * Shared by the welcome logo and the search bar's mark.
  */
-internal const val LOTUS_MAGENTA = 0xFFFF2E97.toInt()
+private var lotusIcon: Bitmap? = null
 
-/** The lotus mark at [cx],[cy] sized [w] wide: three petals, a base crescent, and (when [sparkles]) its stars. */
-internal fun drawMagentaLotus(
+/** The magenta lotus icon, decoded once per process. */
+internal fun lotusMark(res: android.content.res.Resources): Bitmap =
+    lotusIcon ?: BitmapFactory.decodeResource(res, R.drawable.ic_lotus).also { lotusIcon = it }
+
+/** Draws the lotus icon centred at [cx],[cy], [size] square; [paint] carries alpha and bitmap filtering. */
+internal fun drawLotusMark(
     c: Canvas,
+    res: android.content.res.Resources,
     cx: Float,
     cy: Float,
-    w: Float,
+    size: Float,
     paint: Paint,
-    sparkleScale: Float = 0f,
 ) {
-    fun petal(dx: Float, dy: Float, pw: Float, ph: Float, rot: Float) {
-        c.save()
-        c.translate(cx + dx, cy + dy)
-        c.rotate(rot)
-        c.scale(pw, ph)
-        c.drawPath(LotusPaths.petal, paint)
-        c.restore()
-    }
-    petal(-0.24f * w, 0.08f * w, 0.15f * w, 0.28f * w, -40f)
-    petal(0.24f * w, 0.08f * w, 0.15f * w, 0.28f * w, 40f)
-    petal(0f, -0.06f * w, 0.17f * w, 0.34f * w, 0f)
-    c.save()
-    c.translate(cx, cy + 0.14f * w)
-    c.scale(0.50f * w, 0.20f * w)
-    c.drawPath(LotusPaths.base, paint)
-    c.restore()
-    if (sparkleScale > 0f) {
-        fun spark(x: Float, y: Float, r: Float) {
-            c.save()
-            c.translate(cx + x, cy + y)
-            c.scale(r, r)
-            c.drawPath(LotusPaths.sparkle, paint)
-            c.restore()
-        }
-        spark(-0.52f * w, -0.44f * w, 0.10f * w * sparkleScale)
-        spark(0.56f * w, -0.38f * w, 0.075f * w * sparkleScale)
-        c.drawCircle(cx - 0.30f * w, cy - 0.52f * w, 0.028f * w * sparkleScale, paint)
-        c.drawCircle(cx + 0.38f * w, cy - 0.50f * w, 0.022f * w * sparkleScale, paint)
-    }
-}
-
-/** Unit lotus paths, shared by the welcome logo and the search bar's mark. */
-internal object LotusPaths {
-    val petal =
-        Path().apply {
-            moveTo(0f, -1f)
-            quadTo(0.85f, -0.3f, 0f, 1f)
-            quadTo(-0.85f, -0.3f, 0f, -1f)
-            close()
-        }
-    val base =
-        Path().apply {
-            moveTo(-1f, 0.05f)
-            quadTo(0f, 0.85f, 1f, 0.05f)
-            quadTo(0f, 0.45f, -1f, 0.05f)
-            close()
-        }
-    val sparkle =
-        Path().apply {
-            moveTo(0f, -1f)
-            lineTo(0.16f, -0.16f)
-            lineTo(1f, 0f)
-            lineTo(0.16f, 0.16f)
-            lineTo(0f, 1f)
-            lineTo(-0.16f, 0.16f)
-            lineTo(-1f, 0f)
-            lineTo(-0.16f, -0.16f)
-            close()
-        }
+    val half = size / 2f
+    c.drawBitmap(lotusMark(res), null, RectF(cx - half, cy - half, cx + half, cy + half), paint)
 }
 
 class SunriseView(private val a: VulcanActivity, risen: Boolean) : View(a) {
@@ -1121,8 +1069,22 @@ class SunriseView(private val a: VulcanActivity, risen: Boolean) : View(a) {
     private var played = p == 1f
     /** Runs as the lotus settles in (the words follow it). */
     var onRise: (() -> Unit)? = null
-    private val lotus = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = LOTUS_MAGENTA }
-    private val glow = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val lotus = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val spark = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFC2E3.toInt() }
+    private val star =
+        Path().apply {
+            moveTo(0f, -1f)
+            lineTo(0.2f, -0.2f)
+            lineTo(1f, 0f)
+            lineTo(0.2f, 0.2f)
+            lineTo(0f, 1f)
+            lineTo(-0.2f, 0.2f)
+            lineTo(-1f, 0f)
+            lineTo(-0.2f, -0.2f)
+            close()
+        }
+    private var sparkleTime = 0f
+    private var sparkles: ValueAnimator? = null
 
     init {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -1136,24 +1098,53 @@ class SunriseView(private val a: VulcanActivity, risen: Boolean) : View(a) {
 
     override fun onWindowFocusChanged(focus: Boolean) {
         super.onWindowFocusChanged(focus)
-        if (focus) play()
+        if (focus) play() else stopSparkles()
+    }
+
+    override fun onDetachedFromWindow() {
+        stopSparkles()
+        super.onDetachedFromWindow()
     }
 
     private fun play() {
-        if (played) return
-        played = true
-        onRise?.invoke()
-        ValueAnimator.ofFloat(0f, 1f)
-            .apply {
-                duration = 2200
-                startDelay = 150
-                interpolator = null // linear: each part eases itself below
-                addUpdateListener {
-                    p = it.animatedValue as Float
-                    invalidate()
+        if (!played) {
+            played = true
+            onRise?.invoke()
+            ValueAnimator.ofFloat(0f, 1f)
+                .apply {
+                    duration = 2200
+                    startDelay = 150
+                    interpolator = null // linear: each part eases itself below
+                    addUpdateListener {
+                        p = it.animatedValue as Float
+                        invalidate()
+                    }
                 }
-            }
-            .start()
+                .start()
+        }
+        startSparkles()
+    }
+
+    /** As Mystify's header lotus: three small sparkles rise and fade on a loop (foreground only, never detached). */
+    private fun startSparkles() {
+        if (sparkles != null || !ValueAnimator.areAnimatorsEnabled()) return
+        sparkles =
+            ValueAnimator.ofFloat(0f, 2200f)
+                .apply {
+                    duration = 2200
+                    repeatCount = ValueAnimator.INFINITE
+                    interpolator = null
+                    addUpdateListener {
+                        sparkleTime = it.animatedValue as Float
+                        invalidate()
+                    }
+                    start()
+                }
+    }
+
+    private fun stopSparkles() {
+        sparkles?.cancel()
+        sparkles = null
     }
 
     override fun onDraw(c: Canvas) {
@@ -1162,30 +1153,31 @@ class SunriseView(private val a: VulcanActivity, risen: Boolean) : View(a) {
         val t = ((p - 0.15f) / 0.85f).coerceIn(0f, 1f)
         val rise = 1 - (1 - t).pow(4) // a slow settle, not a pop
         if (rise <= 0f) return
-        val w = width * 0.54f * (0.88f + 0.12f * rise)
-        // The neon halo comes up with the lotus: magenta, bright at the mark and gone by the edges.
-        glow.shader =
-            RadialGradient(
-                cx,
-                cy,
-                width / 2f,
-                intArrayOf(
-                    LOTUS_MAGENTA.withAlpha((46 * rise).roundToInt()),
-                    LOTUS_MAGENTA.withAlpha((14 * rise).roundToInt()),
-                    0,
-                ),
-                floatArrayOf(0f, 0.5f, 1f),
-                Shader.TileMode.CLAMP,
-            )
-        c.drawCircle(cx, cy, width / 2f, glow)
-        // Glow copies behind the mark, then the mark itself; sparkles twinkle while it settles.
-        val twinkle = (0.75f + 0.25f * kotlin.math.sin(p * 25.13f)).coerceAtLeast(0.3f)
-        lotus.alpha = (110 * rise).roundToInt()
-        drawMagentaLotus(c, cx, cy, w * 1.16f, lotus)
-        lotus.alpha = (170 * rise).roundToInt()
-        drawMagentaLotus(c, cx, cy, w * 1.07f, lotus)
-        lotus.alpha = (255 * rise).roundToInt()
-        drawMagentaLotus(c, cx, cy, w, lotus, sparkleScale = twinkle * rise)
+        val w = width * 0.62f * (0.88f + 0.12f * rise)
+        // The icon carries its own glow; fade it in as the mark settles.
+        lotus.alpha = (255 * rise).toInt()
+        drawLotusMark(c, resources, cx, cy, w, lotus)
+        if (sparkles == null) return
+        // Three sparkles with Mystify's delays and durations, each rising and fading over its own loop.
+        val delays = floatArrayOf(0f, 450f, 900f)
+        val durations = floatArrayOf(1600f, 1900f, 2200f)
+        val spots = floatArrayOf(-0.42f, -0.10f, 0.34f, -0.30f, 0.46f, 0.04f)
+        for (i in 0 until 3) {
+            val since = sparkleTime - delays[i]
+            if (since < 0f) continue
+            val u = (since % durations[i]) / durations[i]
+            val alpha = kotlin.math.sin(u * Math.PI).toFloat()
+            if (alpha <= 0.01f) continue
+            val radius = w * (if (i == 1) 0.055f else 0.065f)
+            val x = cx + spots[i * 2] * w
+            val y = cy + spots[i * 2 + 1] * w - radius * 2.5f * u * u
+            spark.alpha = (255 * alpha * rise).toInt()
+            c.save()
+            c.translate(x, y)
+            c.scale(radius, radius)
+            c.drawPath(star, spark)
+            c.restore()
+        }
     }
 }
 
