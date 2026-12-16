@@ -21,6 +21,16 @@ jobs:
           path: ~/.android/debug.keystore
           key: mystic-debug-keystore-v1
 
+      - name: Create debug keystore when the cache is cold
+        run: |
+          mkdir -p ~/.android
+          if [ ! -f ~/.android/debug.keystore ]; then
+            keytool -genkeypair -keystore ~/.android/debug.keystore \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
       - name: Build debug APK
         run: ./gradlew --no-daemon assembleDebug
 
