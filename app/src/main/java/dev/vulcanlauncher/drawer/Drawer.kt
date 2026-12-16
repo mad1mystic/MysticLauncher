@@ -2125,7 +2125,6 @@ class Drawer(private val a: MainActivity) {
         var col = 0
         var row = 0
         privateHeaderPage = -1
-        val hasPrivateApps = entries.any { it is Entry.PrivateHeaderE } && entries.last() !is Entry.PrivateHeaderE
         fun nextPage() {
             pages += cells
             cells = ArrayList()
@@ -2138,8 +2137,8 @@ class Drawer(private val a: MainActivity) {
                     row++
                     col = 0
                 }
-                // The header is a full-width row, and a page's last row would strand it from its apps: move it on.
-                if (row >= rows || (row > 0 && hasPrivateApps && row == rows - 1)) nextPage()
+                // The header is a full-width row after the last row of apps on the current page.
+                if (row >= rows) nextPage()
                 if (privateHeaderPage < 0) privateHeaderPage = pages.size
                 cells += e to CellLayout.CellParams(0, row, cols, 1)
                 row++
