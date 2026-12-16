@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- English, the default. A translation goes in values-<language>/strings.xml with the same names. -->
 <resources>
-    <string name="action_service_description">Lets Vulcan lock the screen, open recent apps, quick settings and the power menu from a gesture. It reads no screen content.</string>
+    <string name="action_service_description">Lets MysticLauncher lock the screen, open recent apps, quick settings and the power menu from a gesture. It reads no screen content.</string>
     <string name="set_cols">Columns</string>
     <string name="set_rows">Rows</string>
     <string name="set_pages">Pages</string>
@@ -617,7 +617,7 @@
     <string name="no_app_handles">No app handles this</string>
     <string name="no_voice_app">No voice app installed. Install a speech-to-text app to search by voice.</string>
     <string name="accessibility_title">Turn on the accessibility service</string>
-    <string name="accessibility_text">Vulcan uses the AccessibilityService API only when you trigger a gesture or shortcut to lock the screen, open recent apps, notifications, quick settings or the power menu.\n\nThe service does not read screen content, record your interactions, or collect or share personal data. It only performs the action you request. Access is optional; the rest of the launcher works without it. You can turn it off at any time in Android Accessibility settings.\n\nTap Agree and open settings to continue, then enable Vulcan actions.</string>
+    <string name="accessibility_text">MysticLauncher uses the AccessibilityService API only when you trigger a gesture or shortcut to lock the screen, open recent apps, notifications, quick settings or the power menu.\n\nThe service does not read screen content, record your interactions, or collect or share personal data. It only performs the action you request. Access is optional; the rest of the launcher works without it. You can turn it off at any time in Android Accessibility settings.\n\nTap Agree and open settings to continue, then enable MysticLauncher actions.</string>
     <string name="agree_open_settings">Agree and open settings</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="backup_saved">Backup saved</string>
@@ -746,8 +746,8 @@
     <string name="auto_backup_not_saved">The automatic backup couldn’t be saved</string>
     <string name="restore_not_saved">The restored setup couldn’t be saved</string>
     <string name="app_name" translatable="false">MysticLauncher</string>
-    <string name="badge_service_label">Vulcan badges</string>
-    <string name="action_service_label">Vulcan actions</string>
+    <string name="badge_service_label">MysticLauncher badges</string>
+    <string name="action_service_label">MysticLauncher actions</string>
     <plurals name="filter_icons">
         <item quantity="one">Filter %1$d icon</item>
         <item quantity="other">Filter %1$d icons</item>
