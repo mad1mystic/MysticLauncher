@@ -15,6 +15,12 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "21" }
 
+      - name: Keep the debug signing key stable across builds
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: mystic-debug-keystore-v1
+
       - name: Build debug APK
         run: ./gradlew --no-daemon assembleDebug
 
