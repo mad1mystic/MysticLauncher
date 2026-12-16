@@ -437,10 +437,12 @@ class Drawer(private val a: MainActivity) {
         a.style("drawer").let {
             // Glass: quieter labels (smaller, slightly see-through) so the icons carry the screen.
             val quiet = style == DrawerStyle.GLASS
+            // A restored 8 sp setting is too small to read on a phone: keep drawer labels legible.
+            val readable = maxOf(it.labelSize, 11f)
             IconStyle(
                 it.sizePx,
                 it.labels || style == DrawerStyle.LIST,
-                if (quiet) it.labelSize - 1 else it.labelSize,
+                if (quiet) maxOf(readable - 1f, 10f) else readable,
                 if (quiet) m3.onSurface and 0xFFFFFF or 0xD9000000.toInt() else m3.onSurface,
                 // Home's label shadow where the wallpaper shows through behind light labels, as in folders.
                 folderLabelShadow(
@@ -707,52 +709,62 @@ class Drawer(private val a: MainActivity) {
             setOnClickListener { onClick() }
         }
 
-    /** The private space's section header: title and Install / Settings / Lock, or Unlock while locked. */
-    private fun privateHeaderView(locked: Boolean): View {
-        val row =
-            object : LinearLayout(a) {
-                // GridView measures and lays a cell to one column: this header spans the grid's width.
-                override fun onMeasure(wSpec: Int, hSpec: Int) {
-                    val gridW = grid.width - grid.paddingLeft - grid.paddingRight
-                    val w = if (gridW > 0) gridW else android.view.View.MeasureSpec.getSize(wSpec) * cols
-                    super.onMeasure(android.view.View.MeasureSpec.makeMeasureSpec(w, android.view.View.MeasureSpec.EXACTLY), hSpec)
-                }
-
+    /** The private space's section header: title, Install, Settings and Lock/Unlock, as Supernova's section shows. */
+    private inner class PrivateHeaderRow : LinearLayout(a) {
+        private val install =
+            sectionButton(a.getString(R.string.private_install_button)) {
+                openSender(a.repo.spaces.privateInstall(), "app store in Private Space")
             }
-        row.orientation = LinearLayout.HORIZONTAL
-        row.gravity = Gravity.CENTER_VERTICAL
-        row.minimumHeight = (48 * a.dp).toInt()
-        row.setPaddingRelative((16 * a.dp).toInt(), (6 * a.dp).toInt(), (8 * a.dp).toInt(), (6 * a.dp).toInt())
-        row.addView(
-            a.text(a.getString(R.string.private_space), 14f, m3.onSurface, medium = true).apply {
-                setSingleLine(true)
-                ellipsize = android.text.TextUtils.TruncateAt.END
-            },
-            LinearLayout.LayoutParams(0, -2, 1f),
-        )
-        if (locked) {
-            row.addView(
-                sectionButton(a.getString(R.string.unlock)) {
-                    revealPrivate = true
-                    a.repo.spaces.setPrivateLocked(false)
+        private val settings =
+            sectionButton(a.getString(R.string.settings)) {
+                openSender(a.repo.spaces.privateSettings(), "Private Space settings")
+            }
+        private val lockButton = sectionButton("") {}
+        private var locked = false
+
+        init {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = (48 * a.dp).toInt()
+            setPaddingRelative((16 * a.dp).toInt(), (6 * a.dp).toInt(), (8 * a.dp).toInt(), (6 * a.dp).toInt())
+            addView(
+                a.text(a.getString(R.string.private_space), 14f, m3.onSurface, medium = true).apply {
+                    setSingleLine(true)
+                    ellipsize = android.text.TextUtils.TruncateAt.END
                 },
+                LinearLayout.LayoutParams(0, -2, 1f),
             )
-            return row
+            addView(install)
+            addView(settings)
+            addView(lockButton)
+            settings.visibility = if (android.os.Build.VERSION.SDK_INT >= 36) View.VISIBLE else View.GONE
+            lockButton.setOnClickListener {
+                revealPrivate = locked
+                a.repo.spaces.setPrivateLocked(!locked)
+            }
         }
-        a.repo.spaces.privateInstall()?.let { sender ->
-            row.addView(sectionButton(a.getString(R.string.private_install_button)) { openSender(sender, "app store in Private Space") })
+
+        fun bind(lockedNow: Boolean) {
+            locked = lockedNow
+            install.visibility = if (locked) View.GONE else View.VISIBLE
+            lockButton.text = a.getString(if (locked) R.string.unlock else R.string.lock)
         }
-        a.repo.spaces.privateSettings()?.let { sender ->
-            row.addView(sectionButton(a.getString(R.string.settings)) { openSender(sender, "Private Space settings") })
+
+        // GridView measures and lays a cell to one column: in the grid this header spans its width. CellLayout spans
+        // it itself, so leave its exact width alone.
+        override fun onMeasure(wSpec: Int, hSpec: Int) {
+            if (parent is android.widget.GridView) {
+                val gridW = grid.width - grid.paddingLeft - grid.paddingRight
+                val w = if (gridW > 0) gridW else android.view.View.MeasureSpec.getSize(wSpec)
+                super.onMeasure(
+                    android.view.View.MeasureSpec.makeMeasureSpec(w, android.view.View.MeasureSpec.EXACTLY),
+                    hSpec,
+                )
+            } else super.onMeasure(wSpec, hSpec)
         }
-        row.addView(
-            sectionButton(a.getString(R.string.lock)) {
-                revealPrivate = false
-                a.repo.spaces.setPrivateLocked(true)
-            },
-        )
-        return row
     }
+
+    private fun privateHeaderView(locked: Boolean): View = PrivateHeaderRow().apply { bind(locked) }
 
     /** As Nova: the most-launched apps in their own row above the list, in every style; they stay in the list too. */
     private val frequentRow =
@@ -2095,13 +2107,17 @@ class Drawer(private val a: MainActivity) {
             col = 0
             row = 0
         }
-        for (e in entries) {
+        val headerIdx = entries.indexOfFirst { it is Entry.PrivateHeaderE }
+        val privateCount = if (headerIdx >= 0) entries.size - headerIdx - 1 else 0
+        // The section's header row plus its apps' rows: start it on a fresh page when it can't fit together.
+        val sectionRows = if (headerIdx >= 0) 1 + (privateCount + cols - 1) / cols else 0
+        entries.forEachIndexed { idx, e ->
             if (e is Entry.PrivateHeaderE) {
                 if (col != 0) {
                     row++
                     col = 0
                 }
-                if (row >= rows) nextPage()
+                if (row >= rows || (row > 0 && row + sectionRows > rows)) nextPage()
                 if (privateHeaderPage < 0) privateHeaderPage = pages.size
                 cells += e to CellLayout.CellParams(0, row, cols, 1)
                 row++
@@ -2700,16 +2716,21 @@ class Drawer(private val a: MainActivity) {
 
         override fun isEnabled(pos: Int) = getItem(pos) != null
 
+        override fun getViewTypeCount() = 2
+
+        override fun getItemViewType(pos: Int) = if (getItem(pos) is Entry.PrivateHeaderE) 1 else 0
+
         override fun getView(pos: Int, convert: View?, parent: ViewGroup): View {
             val item = getItem(pos)
             if (item is Entry.PrivateHeaderE) {
-                return privateHeaderView(item.locked).apply {
-                    layoutParams =
-                        android.widget.AbsListView.LayoutParams(
-                            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                            android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
-                        )
-                }
+                return ((convert as? PrivateHeaderRow ?: PrivateHeaderRow()).apply { bind(item.locked) })
+                    .apply {
+                        layoutParams =
+                            android.widget.AbsListView.LayoutParams(
+                                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                            )
+                    }
             }
             return (item
                     ?.let { entryView(it, convert) }

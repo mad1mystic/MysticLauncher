@@ -249,12 +249,16 @@ fun VulcanActivity.arrangeApps(
     title: String,
     keys: List<String>,
     columns: Int? = null,
+    extraKeys: List<String> = emptyList(),
+    extraTitle: String = "",
     onSave: (List<String>) -> Unit,
 ) {
     // A folder sorted in with the apps has a slot too, by its key in data.drawerOrder / Group.order (folderOrderKey).
     val folders = store.groups().filter { it.type == GroupType.FOLDER }.associateBy { folderOrderKey(it.name) }
-    var order = keys.filter { home.repo.app(it) != null || it in folders }
-    if (order.isEmpty()) {
+    fun valid(list: List<String>) = list.filter { home.repo.app(it) != null || it in folders }
+    val mainStart = valid(keys)
+    val extraStart = valid(extraKeys).filterNot { it in mainStart }
+    if (mainStart.isEmpty() && extraStart.isEmpty()) {
         toast(R.string.arrange_empty)
         return
     }
@@ -280,79 +284,101 @@ fun VulcanActivity.arrangeApps(
     val blank = android.graphics.drawable.ColorDrawable(0)
     var open = true
 
-    val grid =
-        ReorderGrid(
-                this,
-                cols = cols,
-                gapX = if (listMode) 0 else (4 * dp).toInt(),
-                gapY = if (listMode) (2 * dp).toInt() else (6 * dp).toInt(),
-                pageRows = pageRows,
-            ) { from, to ->
-                order = moveItem(order, from, to)
+    fun sectionCard(label: String, initial: List<String>): Pair<View, () -> List<String>> {
+        var order = initial
+        val grid =
+            ReorderGrid(
+                    this,
+                    cols = cols,
+                    gapX = if (listMode) 0 else (4 * dp).toInt(),
+                    gapY = if (listMode) (2 * dp).toInt() else (6 * dp).toInt(),
+                    pageRows = pageRows,
+                ) { from, to ->
+                    order = moveItem(order, from, to)
+                }
+                .apply {
+                    val hPad = (if (listMode) 8 else 4) * dp
+                    setPadding(hPad.toInt(), (4 * dp).toInt(), hPad.toInt(), (8 * dp).toInt())
+                }
+        val views = order.map { k ->
+            val app = home.repo.app(k)
+            val g = folders[k]
+            var iv: IconView? = null
+            val textLabel: String
+            val a11yLabel: String
+            val icon: Drawable
+            if (app != null) {
+                textLabel = home.repo.label(app)
+                a11yLabel = textLabel
+                icon =
+                    home.repo.iconLater(app, stillNeeded = { open && !isDestroyed }) { d -> iv?.image?.icon = d }
+                        ?: blank
+            } else {
+                textLabel = g!!.name
+                a11yLabel = getString(R.string.a11y_folder_item, textLabel)
+                icon = drawerFolderIcon(g)
             }
-            .apply {
-                val hPad = (if (listMode) 8 else 12) * dp
-                setPadding(hPad.toInt(), (4 * dp).toInt(), hPad.toInt(), (12 * dp).toInt())
-            }
-
-    val views = order.map { k ->
-        val app = home.repo.app(k)
-        val g = folders[k]
-        var iv: IconView? = null
-        val label: String
-        val a11yLabel: String
-        val icon: Drawable
-        if (app != null) {
-            label = home.repo.label(app)
-            a11yLabel = label
-            icon =
-                home.repo.iconLater(app, stillNeeded = { open && !isDestroyed }) { d -> iv?.image?.icon = d } ?: blank
-        } else {
-            label = g!!.name
-            a11yLabel = getString(R.string.a11y_folder_item, label)
-            icon = drawerFolderIcon(g)
-        }
-        iv = IconView(this, label, icon, iconStyle, offBadges, "")
-        if (listMode) {
-            LinearLayout(this).apply {
-                gravity = Gravity.CENTER_VERTICAL
-                minimumHeight = (56 * dp).toInt()
-                setPaddingRelative((16 * dp).toInt(), (6 * dp).toInt(), (4 * dp).toInt(), (6 * dp).toInt())
-                isFocusable = true
-                contentDescription = a11yLabel
-                iv.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-                addView(iv, LinearLayout.LayoutParams(0, -2, 1f))
-                if (order.size > 1) {
-                    val handle = iconButton("drag", getString(R.string.drag_to_reorder)) {}
-                    grid.attachHandle(handle, this)
-                    addView(handle)
+            iv = IconView(this, textLabel, icon, iconStyle, offBadges, "")
+            if (listMode) {
+                LinearLayout(this).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                    minimumHeight = (56 * dp).toInt()
+                    setPaddingRelative((16 * dp).toInt(), (6 * dp).toInt(), (4 * dp).toInt(), (6 * dp).toInt())
+                    isFocusable = true
+                    contentDescription = a11yLabel
+                    iv.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                    addView(iv, LinearLayout.LayoutParams(0, -2, 1f))
+                    if (order.size > 1) {
+                        val handle = iconButton("drag", getString(R.string.drag_to_reorder)) {}
+                        grid.attachHandle(handle, this)
+                        addView(handle)
+                    }
+                }
+            } else {
+                iv.apply {
+                    setPadding((4 * dp).toInt(), (6 * dp).toInt(), (4 * dp).toInt(), (6 * dp).toInt())
+                    isFocusable = true
+                    contentDescription = a11yLabel
                 }
             }
-        } else {
-            iv.apply {
-                setPadding((4 * dp).toInt(), (6 * dp).toInt(), (4 * dp).toInt(), (6 * dp).toInt())
-                isFocusable = true
-                contentDescription = a11yLabel
-            }
         }
+        grid.setItems(views)
+        val card =
+            LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = rounded(m3.surfaceHigh, 20 * dp, m3.outlineVariant, dp)
+                setPadding((6 * dp).toInt(), (12 * dp).toInt(), (6 * dp).toInt(), (6 * dp).toInt())
+                addView(
+                    text(label, 14f, m3.onSurface, medium = true).apply {
+                        setPaddingRelative((14 * dp).toInt(), 0, (14 * dp).toInt(), (2 * dp).toInt())
+                    },
+                )
+                addView(grid, LinearLayout.LayoutParams(-1, -2))
+            }
+        return card to { order }
     }
-    grid.setItems(views)
 
     val container =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            setPadding((16 * dp).toInt(), (2 * dp).toInt(), (16 * dp).toInt(), (12 * dp).toInt())
             addView(
                 text(
                         getString(if (listMode) R.string.arrange_list_hint else R.string.arrange_grid_hint),
                         13f,
                         m3.onSurfaceVariant,
                     )
-                    .apply {
-                        setPaddingRelative((24 * dp).toInt(), (2 * dp).toInt(), (24 * dp).toInt(), (8 * dp).toInt())
-                    },
+                    .apply { setPaddingRelative((8 * dp).toInt(), 0, (8 * dp).toInt(), (8 * dp).toInt()) },
             )
-            addView(grid, LinearLayout.LayoutParams(-1, -2))
         }
+    fun addSection(label: String, initial: List<String>): () -> List<String> {
+        if (initial.isEmpty()) return { emptyList() }
+        val (card, orderOf) = sectionCard(label, initial)
+        container.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = (12 * dp).toInt() })
+        return orderOf
+    }
+    val mainOrder = addSection(allTabName(), mainStart)
+    val extraOrder = addSection(extraTitle.ifEmpty { getString(R.string.private_space) }, extraStart)
     val scroll =
         ScrollView(this).apply {
             isVerticalFadingEdgeEnabled = true
@@ -363,7 +389,7 @@ fun VulcanActivity.arrangeApps(
         sheet()
             .setTitle(title)
             .setView(scroll)
-            .setPositiveButton(R.string.save) { _, _ -> onSave(order) }
+            .setPositiveButton(R.string.save) { _, _ -> onSave(mainOrder() + extraOrder()) }
             .setNegativeButton(R.string.cancel, null)
             .create()
     d.setOnDismissListener { open = false }
@@ -376,7 +402,15 @@ fun VulcanActivity.arrangeApps(
  * the manual sort, where that order shows.
  */
 fun VulcanActivity.arrangeTab(tab: String, shown: List<String>) {
-    arrangeApps(getString(R.string.arrange_apps), shown) { order ->
+    // All apps also arranges the Private Space section's apps, in a second card under the main apps.
+    val privateKeys =
+        if (tab.isEmpty()) home.drawer.tabOrderKeys("private").filterNot { it in shown } else emptyList()
+    arrangeApps(
+        getString(R.string.arrange_apps),
+        shown,
+        extraKeys = privateKeys,
+        extraTitle = getString(R.string.private_space),
+    ) { order ->
         looks.setDrawerSort(DrawerSort.MANUAL)
         val groups = store.groups()
         val group = groups.firstOrNull { it.name == tab && it.type == GroupType.TAB }
