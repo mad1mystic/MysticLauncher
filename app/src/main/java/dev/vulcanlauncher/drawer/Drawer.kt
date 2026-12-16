@@ -718,11 +718,6 @@ class Drawer(private val a: MainActivity) {
                     super.onMeasure(android.view.View.MeasureSpec.makeMeasureSpec(w, android.view.View.MeasureSpec.EXACTLY), hSpec)
                 }
 
-                override fun layout(l: Int, t: Int, r: Int, b: Int) {
-                    val gridW = grid.width - grid.paddingLeft - grid.paddingRight
-                    val w = if (gridW > 0) gridW else r - l
-                    super.layout(l, t, l + w, b)
-                }
             }
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
@@ -2090,7 +2085,7 @@ class Drawer(private val a: MainActivity) {
                     .current // kept through a rebuild; forgetPosition() does the reset when positions aren't remembered
         pager.removeAllViews()
         val pages = ArrayList<MutableList<Pair<Entry, CellLayout.CellParams>>>()
-        var cells = ArrayList<Pair<Entry, CellLayout.CellParams>>()
+        var cells: MutableList<Pair<Entry, CellLayout.CellParams>> = ArrayList()
         var col = 0
         var row = 0
         privateHeaderPage = -1
