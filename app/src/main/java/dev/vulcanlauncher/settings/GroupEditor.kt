@@ -1041,6 +1041,20 @@ fun SettingsActivity.tabsPage(list: LinearLayout) {
     if (movable.size > 1) movable.forEach { (it as LinearLayout).addView(reorder.handle(it)) }
     val newTab = listItem(symbol("add", m3.primary), getString(R.string.new_tab)) { newGroup(GroupType.TAB) }
     panel(list, getString(R.string.tabs_in_bar), listOfNotNull(allRow) + movable + newTab)
+    // Private Space: its own section, like Work's row above, for the private profile's apps (the tabs/folders
+    // above only cover the main profile). Arranging shares data.drawerOrder with All apps, as the drawer shows it.
+    val privateKeys = home.drawer.tabOrderKeys("private")
+    if (home.repo.spaces.privateUser != null && privateKeys.isNotEmpty()) {
+        val privateRow =
+            listItem(
+                symbol("lock"),
+                getString(R.string.private_space),
+                resources.getQuantityString(R.plurals.group_apps, privateKeys.size, privateKeys.size),
+            ) {
+                arrangeTab("private", privateKeys)
+            }
+        panel(list, getString(R.string.private_space), listOf(privateRow))
+    }
     if (tabs.isNotEmpty())
         list.addView(
             text(getString(R.string.tabs_hint), 13f, m3.onSurfaceVariant).apply {

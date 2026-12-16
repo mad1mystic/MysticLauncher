@@ -898,7 +898,7 @@ class MainActivity : VulcanActivity() {
                                 intArrayOf(c or 0x3D000000, c or 0x24000000),
                             )
                             .apply {
-                                cornerRadius = 32 * dp
+                                cornerRadius = 0f
                                 setStroke(maxOf(1, (dp / 2).toInt()), 0x2EFFFFFF)
                             }
                     if (viewBlur) semBlur((24 * dp).toInt(), c or 0x33000000, 32 * dp)
@@ -910,7 +910,7 @@ class MainActivity : VulcanActivity() {
                                     0xFFFFFF or
                                     ((looks.int("dockAlpha") * 255 / 100) shl 24),
                             )
-                            cornerRadius = if (bg == DockBg.RECT) 0f else 28 * dp
+                            cornerRadius = if (bg == DockBg.RECT) 0f else 0f
                         }
                 if (bg.castsShadow && looks.on("dockShadow")) {
                     elevation = 8 * dp

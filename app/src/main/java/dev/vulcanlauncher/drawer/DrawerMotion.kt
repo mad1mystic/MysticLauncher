@@ -61,6 +61,7 @@ internal class DrawerMotion(private val a: MainActivity, private val d: Drawer) 
         get() = d.visible && anim != null && !settlingOpen
 
     private var lastBlur = -1
+    private var lastAppsAlpha = 1f
     private var pullBase = 0f
     /** How the drawer comes in (`drawerAnim`): "slide" up with the finger, "zoom" in from a little smaller, "fade". */
     private val entrance = a.looks.str("drawerAnim")
@@ -111,7 +112,12 @@ internal class DrawerMotion(private val a: MainActivity, private val d: Drawer) 
                 else -> progress
             }
         val apps = if (slide) span(progress, 0.25f, 0.6f) else 1f
-        for (i in 0 until d.root.childCount) d.root.getChildAt(i).alpha = apps
+        // Only rewrite the children's alphas while they actually change: setting them every frame layers the
+        // whole drawer each frame, which is most of the open/close jank.
+        if (apps != lastAppsAlpha && (apps < 1f || lastAppsAlpha < 1f)) {
+            for (i in 0 until d.root.childCount) d.root.getChildAt(i).alpha = apps
+            lastAppsAlpha = apps
+        }
         d.root.translationY = if (slide) (1 - progress) * travel() else 0f
         val scale = if (entrance == "zoom") 0.92f + 0.08f * progress else 1f
         d.root.scaleX = scale
@@ -194,6 +200,7 @@ internal class DrawerMotion(private val a: MainActivity, private val d: Drawer) 
         d.root.scaleX = 1f
         d.root.scaleY = 1f
         for (i in 0 until d.root.childCount) d.root.getChildAt(i).alpha = 1f
+        lastAppsAlpha = 1f
         // Every close ends here, whatever started it: the keyboard mustn't stay up over home (#73).
         // Before GONE, which takes the focus and leaves the keyboard behind.
         d.hideKeyboard()

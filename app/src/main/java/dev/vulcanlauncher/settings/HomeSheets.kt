@@ -2209,7 +2209,7 @@ fun SettingsActivity.homeStatusBarRow(): View {
                         if (lightWall) intArrayOf(0xFFE9EEF3.toInt(), 0xFFD4DEE8.toInt())
                         else intArrayOf(DUSK_TOP, DUSK_BOTTOM),
                     )
-                    .apply { cornerRadius = 18 * dp }
+                    .apply { cornerRadius = 0f }
             val pad = (12 * dp).roundToInt()
             val wrap =
                 FrameLayout(this).apply {

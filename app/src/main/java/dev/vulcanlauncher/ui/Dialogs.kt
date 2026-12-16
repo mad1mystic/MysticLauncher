@@ -25,11 +25,11 @@ fun VulcanActivity.styleDialog(d: AlertDialog, sheet: Boolean = false) {
         if (sheet) {
             // As Launcher3's sheets: 28 dp top corners, a 32×4 dp handle, the surface running on under the navigation
             // bar.
-            val r = 28 * dp
+            val r = 0f // Mystify/Karui: square sheet corners
             val handle =
                 GradientDrawable().apply {
                     setColor(m3.onSurface and 0x00FFFFFF or 0x66000000)
-                    cornerRadius = 2 * dp
+                    cornerRadius = 0f
                 }
             setBackgroundDrawable(
                 android.graphics.drawable

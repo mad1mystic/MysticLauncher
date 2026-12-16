@@ -29,7 +29,7 @@ import kotlin.math.roundToInt
 fun VulcanActivity.rounded(color: Int, radius: Float, stroke: Int = 0, strokeWidth: Float = dp) =
     GradientDrawable().apply {
         setColor(color)
-        cornerRadius = radius
+        cornerRadius = 0f // Mystify/Karui: square corners everywhere
         if (stroke != 0) setStroke(strokeWidth.roundToInt(), stroke)
     }
 
@@ -348,8 +348,15 @@ fun VulcanActivity.housingFace(color: Int, radius: Float, dark: Boolean = m3.dar
                             blend(color, Color.BLACK, if (dark) 0.35f else 0.12f),
                         ),
                     )
-                    .apply { cornerRadius = radius },
+                    .apply { cornerRadius = 0f },
                 rounded(color, maxOf(0f, radius - dp)),
+                // Mystify manner: every section carries a 2dp border.
+                GradientDrawable()
+                    .apply {
+                        cornerRadius = 0f
+                        setColor(0)
+                        setStroke((2 * dp).roundToInt(), m3.outlineVariant)
+                    },
             ),
         )
         .apply {
@@ -368,7 +375,7 @@ fun VulcanActivity.housing(v: View, radius: Float, color: Int = m3.raised) {
     v.outlineProvider =
         object : android.view.ViewOutlineProvider() {
             override fun getOutline(view: View, o: android.graphics.Outline) =
-                o.setRoundRect(0, 0, view.width, view.height, minOf(radius, view.height / 2f))
+                o.setRoundRect(0, 0, view.width, view.height, 0f)
         }
 }
 
@@ -388,13 +395,13 @@ fun VulcanActivity.well(radius: Float, color: Int = m3.well, dark: Boolean = m3.
                             blend(color, Color.WHITE, if (dark) 0.08f else 0.5f),
                         ),
                     )
-                    .apply { cornerRadius = radius },
+                    .apply { cornerRadius = 0f },
                 rounded(color, maxOf(0f, radius - dp)),
                 GradientDrawable(
                         GradientDrawable.Orientation.TOP_BOTTOM,
                         intArrayOf(if (dark) 0x59000000 else 0x24000000, 0, 0),
                     )
-                    .apply { cornerRadius = radius },
+                    .apply { cornerRadius = 0f },
             ),
         )
         .apply {
@@ -493,20 +500,25 @@ class Toggle(private val a: VulcanActivity, on: Boolean) : View(a) {
         val d = a.dp
         val p = a.m3
         val track = track.apply { set(d, d, width - d, height - d) }
+        // Mystify/Karui manner: a square flat track with a 2dp border (accent when on), and a fixed square thumb.
         paint.style = Paint.Style.FILL
-        paint.color = blend(p.surfaceHighest, p.on, pos)
-        canvas.drawRoundRect(track, track.height() / 2, track.height() / 2, paint)
-        if (pos < 1f) {
-            paint.style = Paint.Style.STROKE
-            paint.strokeWidth = 2 * d
-            paint.color = p.outline
-            paint.alpha = ((1 - pos) * 255).toInt()
-            canvas.drawRoundRect(track, track.height() / 2, track.height() / 2, paint)
-        }
+        paint.color = blend(p.surface, p.primaryContainer, pos)
+        canvas.drawRect(track, paint)
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 2 * d
+        paint.color = blend(p.outlineVariant, p.primary, pos)
+        paint.alpha = 255
+        canvas.drawRect(track, paint)
         paint.style = Paint.Style.FILL
-        paint.color = blend(p.outline, p.onPrimary, pos)
-        val cx = if (layoutDirection == LAYOUT_DIRECTION_RTL) width - (16 * d + 20 * d * pos) else 16 * d + 20 * d * pos
-        canvas.drawCircle(cx, height / 2f, (8 + 4 * pos) * d, paint)
+        paint.color = blend(p.onSurfaceVariant, p.primary, pos)
+        val rtl = layoutDirection == LAYOUT_DIRECTION_RTL
+        val cx = if (rtl) width - (11 * d + 30 * d * pos) else 11 * d + 30 * d * pos
+        val half = 9 * d
+        canvas.drawRect(cx - half, height / 2f - half, cx + half, height / 2f + half, paint)
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 2 * d
+        paint.color = p.surface
+        canvas.drawRect(cx - half + d, height / 2f - half + d, cx + half - d, height / 2f + half - d, paint)
     }
 }
 

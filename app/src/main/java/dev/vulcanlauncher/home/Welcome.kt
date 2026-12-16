@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.Shader
 import android.graphics.Typeface
@@ -426,7 +427,7 @@ class WelcomeView(private val a: MainActivity, import: ImportedBackup? = null) :
             setPadding(px(14f), 0, px(18f), 0)
             background =
                 GradientDrawable().apply {
-                    cornerRadius = 20 * dp
+                    cornerRadius = 0f
                     setStroke(dp.roundToInt(), EDGE)
                 }
             addView(
@@ -435,7 +436,7 @@ class WelcomeView(private val a: MainActivity, import: ImportedBackup? = null) :
                     scaleType = android.widget.ImageView.ScaleType.CENTER
                     background =
                         GradientDrawable().apply {
-                            cornerRadius = 4 * dp
+                            cornerRadius = 0f
                             setColor(WARM_WHITE)
                         }
                 },
@@ -561,7 +562,7 @@ class WelcomeView(private val a: MainActivity, import: ImportedBackup? = null) :
                         radioAccessibility(on)
                         background =
                             GradientDrawable().apply {
-                                cornerRadius = 14 * dp
+                                cornerRadius = 0f
                                 if (on) setColor(0x14FFFFFF)
                                 setStroke(px(if (on) 2f else 1f), if (on) WARM_WHITE else EDGE)
                             }
@@ -620,7 +621,7 @@ class WelcomeView(private val a: MainActivity, import: ImportedBackup? = null) :
                 }
             background =
                 GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, colors).apply {
-                    cornerRadius = 6 * dp
+                    cornerRadius = 0f
                     setStroke(px(1f), EDGE)
                 }
             val glyph =
@@ -707,7 +708,7 @@ class WelcomeView(private val a: MainActivity, import: ImportedBackup? = null) :
                                     LinearLayout(a).apply {
                                         background =
                                             GradientDrawable().apply {
-                                                cornerRadius = 6 * dp
+                                                cornerRadius = 0f
                                                 setColor(0xFF3A3936.toInt())
                                             }
                                         setPadding(px(12f), px(10f), px(12f), px(10f))
@@ -889,7 +890,7 @@ class WelcomeView(private val a: MainActivity, import: ImportedBackup? = null) :
             gravity = Gravity.CENTER
             val shape =
                 GradientDrawable().apply {
-                    cornerRadius = 28 * dp
+                    cornerRadius = 0f
                     setColor(fill)
                     if (stroke != 0) setStroke(dp.roundToInt(), stroke)
                 }
@@ -898,7 +899,7 @@ class WelcomeView(private val a: MainActivity, import: ImportedBackup? = null) :
                     ColorStateList.valueOf(ink and 0xFFFFFF or 0x24000000),
                     shape,
                     GradientDrawable().apply {
-                        cornerRadius = 28 * dp
+                        cornerRadius = 0f
                         setColor(-1)
                     },
                 )
@@ -1039,29 +1040,95 @@ class WelcomeView(private val a: MainActivity, import: ImportedBackup? = null) :
 }
 
 /**
- * The sunset logo drawn straight onto the charcoal, in its fixed brand colours, with the warm light it gives off. On
- * first show the horizon draws out from the middle and the sun rises from behind it, lighting the room. Geometry is the
- * launcher icon's (ic_launcher_foreground.xml).
+ * The Mystify lotus logo in neon magenta-red, drawn straight onto the charcoal with its glow and sparkles, as
+ * Mystify's own yellow lotus mark. On first show it settles in (glowing up) while its sparkles twinkle. Geometry
+ * follows the launcher icon's (ic_launcher_foreground.xml), which carries the same lotus.
  */
+internal const val LOTUS_MAGENTA = 0xFFFF2E97.toInt()
+
+/** The lotus mark at [cx],[cy] sized [w] wide: three petals, a base crescent, and (when [sparkles]) its stars. */
+internal fun drawMagentaLotus(
+    c: Canvas,
+    cx: Float,
+    cy: Float,
+    w: Float,
+    paint: Paint,
+    sparkleScale: Float = 0f,
+) {
+    fun petal(dx: Float, dy: Float, pw: Float, ph: Float, rot: Float) {
+        c.save()
+        c.translate(cx + dx, cy + dy)
+        c.rotate(rot)
+        c.scale(pw, ph)
+        c.drawPath(LotusPaths.petal, paint)
+        c.restore()
+    }
+    petal(-0.24f * w, 0.08f * w, 0.15f * w, 0.28f * w, -40f)
+    petal(0.24f * w, 0.08f * w, 0.15f * w, 0.28f * w, 40f)
+    petal(0f, -0.06f * w, 0.17f * w, 0.34f * w, 0f)
+    c.save()
+    c.translate(cx, cy + 0.14f * w)
+    c.scale(0.50f * w, 0.20f * w)
+    c.drawPath(LotusPaths.base, paint)
+    c.restore()
+    if (sparkleScale > 0f) {
+        fun spark(x: Float, y: Float, r: Float) {
+            c.save()
+            c.translate(cx + x, cy + y)
+            c.scale(r, r)
+            c.drawPath(LotusPaths.sparkle, paint)
+            c.restore()
+        }
+        spark(-0.52f * w, -0.44f * w, 0.10f * w * sparkleScale)
+        spark(0.56f * w, -0.38f * w, 0.075f * w * sparkleScale)
+        c.drawCircle(cx - 0.30f * w, cy - 0.52f * w, 0.028f * w * sparkleScale, paint)
+        c.drawCircle(cx + 0.38f * w, cy - 0.50f * w, 0.022f * w * sparkleScale, paint)
+    }
+}
+
+/** Unit lotus paths, shared by the welcome logo and the search bar's mark. */
+internal object LotusPaths {
+    val petal =
+        Path().apply {
+            moveTo(0f, -1f)
+            quadraticBezierTo(0.85f, -0.3f, 0f, 1f)
+            quadraticBezierTo(-0.85f, -0.3f, 0f, -1f)
+            close()
+        }
+    val base =
+        Path().apply {
+            moveTo(-1f, 0.05f)
+            quadraticBezierTo(0f, 0.85f, 1f, 0.05f)
+            quadraticBezierTo(0f, 0.45f, -1f, 0.05f)
+            close()
+        }
+    val sparkle =
+        Path().apply {
+            moveTo(0f, -1f)
+            lineTo(0.16f, -0.16f)
+            lineTo(1f, 0f)
+            lineTo(0.16f, 0.16f)
+            lineTo(0f, 1f)
+            lineTo(-0.16f, 0.16f)
+            lineTo(-1f, 0f)
+            lineTo(-0.16f, -0.16f)
+            close()
+        }
+}
+
 class SunriseView(private val a: VulcanActivity, risen: Boolean) : View(a) {
     private var p = if (risen || !ValueAnimator.areAnimatorsEnabled()) 1f else 0f
     private var played = p == 1f
-    /** Runs as the sun starts to rise (the words follow it). */
+    /** Runs as the lotus settles in (the words follow it). */
     var onRise: (() -> Unit)? = null
-    private val sun = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = SIGNAL }
+    private val lotus = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = LOTUS_MAGENTA }
     private val glow = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val horizon =
-        Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0xFFE9E7E2.toInt()
-            style = Paint.Style.STROKE
-            strokeCap = Paint.Cap.ROUND
-        }
 
     init {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
     }
 
-    // Once the window is in front: on a cold start Android's opening transition would otherwise hide the sunrise.
+    // Once the window is in front: on a cold start Android's opening transition would otherwise hide the settle-in.
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         if (hasWindowFocus()) play()
@@ -1092,44 +1159,33 @@ class SunriseView(private val a: VulcanActivity, risen: Boolean) : View(a) {
     override fun onDraw(c: Canvas) {
         val cx = width / 2f
         val cy = height / 2f
-        // The icon's 108-unit canvas, its 72-unit visible circle across 54% of the view; the rest is room for the
-        // light.
-        val s = width * 0.54f / 72f
-        fun y(v: Float) = cy + (v - 54f) * s
-        val base = y(58.44f)
-        val sr = 23.92f * s
         val t = ((p - 0.15f) / 0.85f).coerceIn(0f, 1f)
         val rise = 1 - (1 - t).pow(4) // a slow settle, not a pop
-
-        // The light comes up with the sun.
-        if (rise > 0f) {
-            val r = width / 2f
-            glow.shader =
-                RadialGradient(
-                    cx,
-                    base,
-                    r,
-                    intArrayOf(
-                        SIGNAL.withAlpha((26 * rise).roundToInt()),
-                        SIGNAL.withAlpha((8 * rise).roundToInt()),
-                        0,
-                    ),
-                    floatArrayOf(0f, 0.5f, 1f),
-                    Shader.TileMode.CLAMP,
-                )
-            c.drawCircle(cx, base, r, glow)
-        }
-        val drawn = 1 - (1 - (p / 0.4f).coerceIn(0f, 1f)).pow(3)
-        if (drawn > 0.01f) {
-            horizon.strokeWidth = 5.06f * s
-            val half = 22.08f * s * drawn
-            c.drawLine(cx - half, y(66.72f), cx + half, y(66.72f), horizon)
-        }
-        val sy = base + sr * 1.05f * (1 - rise)
-        c.save()
-        c.clipRect(0f, 0f, width.toFloat(), base)
-        c.drawArc(cx - sr, sy - sr, cx + sr, sy + sr, 180f, 180f, true, sun)
-        c.restore()
+        if (rise <= 0f) return
+        val w = width * 0.54f * (0.88f + 0.12f * rise)
+        // The neon halo comes up with the lotus: magenta, bright at the mark and gone by the edges.
+        glow.shader =
+            RadialGradient(
+                cx,
+                cy,
+                width / 2f,
+                intArrayOf(
+                    LOTUS_MAGENTA.withAlpha((46 * rise).roundToInt()),
+                    LOTUS_MAGENTA.withAlpha((14 * rise).roundToInt()),
+                    0,
+                ),
+                floatArrayOf(0f, 0.5f, 1f),
+                Shader.TileMode.CLAMP,
+            )
+        c.drawCircle(cx, cy, width / 2f, glow)
+        // Glow copies behind the mark, then the mark itself; sparkles twinkle while it settles.
+        val twinkle = (0.75f + 0.25f * kotlin.math.sin(p * 25.13f)).coerceAtLeast(0.3f)
+        lotus.alpha = (110 * rise).roundToInt()
+        drawMagentaLotus(c, cx, cy, w * 1.16f, lotus)
+        lotus.alpha = (170 * rise).roundToInt()
+        drawMagentaLotus(c, cx, cy, w * 1.07f, lotus)
+        lotus.alpha = (255 * rise).roundToInt()
+        drawMagentaLotus(c, cx, cy, w, lotus, sparkleScale = twinkle * rise)
     }
 }
 

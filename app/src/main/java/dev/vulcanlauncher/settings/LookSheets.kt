@@ -427,7 +427,7 @@ fun SettingsActivity.iconPackPage(list: LinearLayout) {
                                 GradientDrawable.Orientation.TL_BR,
                                 intArrayOf(0xFF33404E.toInt(), 0xFF242E38.toInt(), 0xFF1E232B.toInt()),
                             )
-                            .apply { cornerRadius = 14 * dp }
+                            .apply { cornerRadius = 0f }
                     setPadding(
                         (8 * dp).roundToInt(),
                         (10 * dp).roundToInt(),

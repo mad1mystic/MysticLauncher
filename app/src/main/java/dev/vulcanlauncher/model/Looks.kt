@@ -837,12 +837,13 @@ val LOOKS =
             LOOK,
             "accent",
             R.string.set_accent,
-            "appliance",
-            listOf("appliance", "system", "wallpaper", "amoled") + COLOR_VALUES,
+            "mystify",
+            listOf("appliance", "mystify", "system", "wallpaper", "amoled") + COLOR_VALUES,
             // Android 12+ has system colours of its own, which may not follow the wallpaper; before, they are the
             // wallpaper's.
             listOf(
                 R.string.accent_appliance,
+                R.string.accent_mystify,
                 if (android.os.Build.VERSION.SDK_INT >= 31) R.string.theme_system else R.string.color_system,
                 R.string.theme_wallpaper,
                 R.string.accent_amoled,

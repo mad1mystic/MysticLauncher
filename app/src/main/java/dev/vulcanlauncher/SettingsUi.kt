@@ -1272,12 +1272,14 @@ fun VulcanActivity.restoreBackup(uri: android.net.Uri, restart: () -> Unit) {
         .onSuccess { result ->
             if (result.rejected.isNotEmpty()) toast(R.string.skipped_settings, result.rejected.joinToString())
             // Widget IDs belong to the install that made them; drop the ones this install doesn't own.
+            // Fix-ups are best-effort: a fresh install has no widgets pinned yet, and one throwing here used to
+            // turn a good restore into a "failed" toast with home never rebuilt.
             if (result.replacedLayout) {
-                home.widgetFlow.dropForeignWidgets()
-                toastMissing()
+                runCatching { home.widgetFlow.dropForeignWidgets() }
+                runCatching { toastMissing() }
             }
             // Android opens a shortcut only for the launcher that pinned it: after a fresh install, none are.
-            home.repinShortcuts()
+            runCatching { home.repinShortcuts() }
             restart()
         }
         .onFailure { toast(R.string.restore_failed, it.message) }

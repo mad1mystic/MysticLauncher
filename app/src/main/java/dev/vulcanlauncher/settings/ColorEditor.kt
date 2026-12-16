@@ -488,7 +488,7 @@ private fun SettingsActivity.partSample(key: String): Pair<View, (Int) -> Unit> 
                 val miniIcons = sampleColors.map { tint ->
                     GradientDrawable().apply {
                         setColor(tint)
-                        cornerRadius = 6 * dp
+                        cornerRadius = 0f
                     }
                 }
                 val bg =
@@ -733,7 +733,7 @@ private fun VulcanActivity.colorSheet(
                 contentDescription = getString(name)
             }
         val track =
-            GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(0, 0)).apply { cornerRadius = 4 * dp }
+            GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(0, 0)).apply { cornerRadius = 0f }
     }
     lateinit var update: (Int?, Boolean) -> Unit
     val alphaSlider =

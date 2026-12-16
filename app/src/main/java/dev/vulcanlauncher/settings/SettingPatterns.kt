@@ -898,7 +898,7 @@ fun SettingsActivity.sheetPreviewStage(
                         GradientDrawable.Orientation.TL_BR,
                         intArrayOf(0xFF33404E.toInt(), 0xFF242E38.toInt(), 0xFF1E232B.toInt()),
                     )
-                    .apply { cornerRadius = 18 * dp }
+                    .apply { cornerRadius = 0f }
             } else {
                 if (m3.housing) well(18 * dp) else rounded(m3.well, 18 * dp)
             }

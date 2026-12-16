@@ -138,36 +138,26 @@ fun MainActivity.searchPill(height: Float, palette: Palette = m3): LinearLayout 
  * the brand orange and the horizon in the bar's [ink], so it reads on a light bar too.
  */
 private class VulcanMark(ink: Int, private val w: Int, private val h: Int) : android.graphics.drawable.Drawable() {
-    private val sun = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = SIGNAL }
-    private val horizon =
-        android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-            color = ink
-            style = android.graphics.Paint.Style.STROKE
-            strokeCap = android.graphics.Paint.Cap.ROUND
-        }
+    private val lotus =
+        android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = LOTUS_MAGENTA }
 
     override fun draw(canvas: android.graphics.Canvas) {
-        // The icon's drawing spans x 29.4..78.6 and y 34.5..69.3 of its 108 units.
-        val s = bounds.width() / 49.2f
-        val x = bounds.left - 29.4f * s
-        val y = bounds.top + (bounds.height() - 34.8f * s) / 2 - 34.5f * s
-        val r = 23.92f * s
-        canvas.drawArc(x + 54 * s - r, y + 58.44f * s - r, x + 54 * s + r, y + 58.44f * s + r, 180f, 180f, true, sun)
-        horizon.strokeWidth = 5.06f * s
-        canvas.drawLine(x + 31.92f * s, y + 66.72f * s, x + 76.08f * s, y + 66.72f * s, horizon)
+        val size = minOf(bounds.width(), bounds.height()) * 0.92f
+        drawMagentaLotus(canvas, bounds.centerX(), bounds.centerY(), size, lotus)
     }
 
     override fun getIntrinsicWidth() = w
 
     override fun getIntrinsicHeight() = h
 
-    override fun setAlpha(alpha: Int) {}
+    override fun setAlpha(alpha: Int) {
+        lotus.alpha = alpha
+    }
 
     override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {}
 
     @Deprecated("Deprecated in Java") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
 }
-
 /**
  * Long-press menu for the persistent home search bar: swap in any search widget, restore Vulcan's, or open home menu.
  */

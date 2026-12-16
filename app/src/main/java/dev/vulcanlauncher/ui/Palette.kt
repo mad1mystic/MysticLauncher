@@ -261,6 +261,35 @@ fun appliancePalette(dark: Boolean, ov: Map<String, Int> = emptyMap()) =
         )
     }
 
+/**
+ * The Mystify look (its Karui theme, recreated in Mystic's palette roles): Nord slate surfaces (#2E3440 family),
+ * pale text, cyan-tinted neutrals and the neon yellow (#FFFC00) Mystify uses for its header glow and lotus.
+ * Square corners come from ui/Kit.kt's rounded(), not from the palette.
+ */
+fun mystifyPalette(dark: Boolean, ov: Map<String, Int> = emptyMap()): Palette {
+    val slate = if (dark) 0xFF2E3440.toInt() else 0xFFD8DEE9.toInt()
+    val colors =
+        mapOf(
+            "surface" to slate,
+            "onSurface" to if (dark) 0xFFECEFF4.toInt() else 0xFF2E3440.toInt(),
+            "onSurfaceVariant" to if (dark) 0xFFA7B1C2.toInt() else 0xFF4C566A.toInt(),
+            "raised" to if (dark) 0xFF434C5E.toInt() else 0xFFE5E9F0.toInt(),
+            "well" to if (dark) 0xFF272E3A.toInt() else 0xFFC3CAD6.toInt(),
+            "outlineVariant" to if (dark) 0xFF4C566A.toInt() else 0xFFB8C0CF.toInt(),
+            "accent" to if (dark) 0xFFFFFC00.toInt() else 0xFFB58900.toInt(),
+        )
+    val accentColor = colors.getValue("accent")
+    val cyan = 0xFF88C0D0.toInt()
+    return Palette(
+        dark,
+        { tone(accentColor, it, 1f, 0.85f) },
+        { tone(cyan, it, 1f, 0.85f) },
+        { tone(slate, it, 1f, 0.08f) },
+        { tone(slate, it, 1.5f, 0.1f) },
+        ov = colors + ov,
+    )
+}
+
 fun seedPalette(seed: Int, dark: Boolean, ov: Map<String, Int> = emptyMap()) =
     Palette(
         dark,
@@ -418,6 +447,7 @@ fun amoledPalette(base: Palette, neutral: (Int) -> Int = { tone(0xFF808080.toInt
  */
 fun palette(c: Context, dark: Boolean, accent: String, ov: Map<String, Int> = emptyMap()): Palette {
     if (accent == "appliance") return appliancePalette(dark, ov)
+    if (accent == "mystify") return mystifyPalette(dark, ov)
     if (accent == "amoled") return amoledPalette(palette(c, true, "system", ov))
     if (accent == "system" && Build.VERSION.SDK_INT >= 31) return systemPalette(c, dark, ov)
     val seed =

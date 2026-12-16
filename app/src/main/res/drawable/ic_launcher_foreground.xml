@@ -1,13 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- "Horizon": one sun, one horizon. Both opaque paths fit the 66dp safe circle,
-     including the stroke caps, and also form the Android themed icon silhouette.
-     Optical alignment: 92% about (54,54), lifted 2dp to balance circular masks. -->
+<!-- "Lotus": Mystify's lotus mark in neon magenta-red (#FF2E97), glowing over the slate background.
+     Two translucent mag copies scaled about the centre sit behind the solid mark. All paths fit the
+     66dp safe circle, including the sparkles, and also form the Android themed icon silhouette. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:fillColor="#E8721C" android:pathData="M30.08,58.44 A23.92,23.92 0 0 1 77.92,58.44 Z" />
-    <path android:strokeColor="#E9E7E2" android:strokeWidth="5.06" android:strokeLineCap="round"
-        android:pathData="M31.92,66.72 H76.08" />
+    <group android:scaleX="1.18" android:scaleY="1.18" android:pivotX="54" android:pivotY="54">
+        <path android:fillColor="#4DFF2E97" android:pathData="M54,30 Q64,46 54,70 Q44,46 54,30 Z" />
+        <path android:fillColor="#4DFF2E97" android:pathData="M35,38 Q49,48 45,70 Q31,60 35,38 Z" />
+        <path android:fillColor="#4DFF2E97" android:pathData="M73,38 Q59,48 63,70 Q77,60 73,38 Z" />
+        <path android:fillColor="#4DFF2E97" android:pathData="M28,58 Q54,84 80,58 Q54,72 28,58 Z" />
+    </group>
+    <group android:scaleX="1.08" android:scaleY="1.08" android:pivotX="54" android:pivotY="54">
+        <path android:fillColor="#99FF2E97" android:pathData="M54,30 Q64,46 54,70 Q44,46 54,30 Z" />
+        <path android:fillColor="#99FF2E97" android:pathData="M35,38 Q49,48 45,70 Q31,60 35,38 Z" />
+        <path android:fillColor="#99FF2E97" android:pathData="M73,38 Q59,48 63,70 Q77,60 73,38 Z" />
+        <path android:fillColor="#99FF2E97" android:pathData="M28,58 Q54,84 80,58 Q54,72 28,58 Z" />
+    </group>
+    <path android:fillColor="#FF2E97" android:pathData="M54,30 Q64,46 54,70 Q44,46 54,30 Z" />
+    <path android:fillColor="#FF2E97" android:pathData="M35,38 Q49,48 45,70 Q31,60 35,38 Z" />
+    <path android:fillColor="#FF2E97" android:pathData="M73,38 Q59,48 63,70 Q77,60 73,38 Z" />
+    <path android:fillColor="#FF2E97" android:pathData="M28,58 Q54,84 80,58 Q54,72 28,58 Z" />
+    <path android:fillColor="#FFD1E8" android:pathData="M29,19 L31.2,25.8 L38,28 L31.2,30.2 L29,37 L26.8,30.2 L20,28 L26.8,25.8 Z" />
+    <path android:fillColor="#FFD1E8" android:pathData="M80,19 L81.8,24.2 L87,26 L81.8,27.8 L80,33 L78.2,27.8 L73,26 L78.2,24.2 Z" />
+    <path android:fillColor="#FFD1E8" android:pathData="M37.5,21.5 a2.5,2.5 0 1,0 0.1,0 Z" />
+    <path android:fillColor="#FFD1E8" android:pathData="M68,18 a2,2 0 1,0 0.1,0 Z" />
 </vector>
