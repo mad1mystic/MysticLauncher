@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The lotus mark inside the adaptive icon's 108 dp canvas: the same 58.6% box as the old pre-rendered foreground. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_lotus"
+    android:inset="20.7%" />

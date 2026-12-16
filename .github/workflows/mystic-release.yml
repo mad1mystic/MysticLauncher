@@ -1,0 +1,53 @@
+# Test release APK for MysticLauncher: minified and shrunk like a release, signed with the stable CI test key so it
+# installs over the debug build. Started by hand only.
+name: Mystic release APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+
+      - name: Keep the test signing key stable across builds
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: mystic-debug-keystore-v1
+
+      - name: Create test keystore when the cache is cold
+        run: |
+          mkdir -p ~/.android
+          if [ ! -f ~/.android/debug.keystore ]; then
+            keytool -genkeypair -keystore ~/.android/debug.keystore \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Unit tests and release APK
+        env:
+          MYSTIC_DEBUG_KEYSTORE: /home/runner/.android/debug.keystore
+        run: ./gradlew --no-daemon testDebugUnitTest assembleRelease
+
+      - name: Verify release APK permissions
+        run: |
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          perms=$("${bt}aapt2" dump permissions app/build/outputs/apk/release/app-release.apk)
+          echo "$perms"
+          if grep -E "name='android\.permission\.(INTERNET|ACCESS_NETWORK_STATE|CHANGE_NETWORK_STATE|ACCESS_WIFI_STATE|CHANGE_WIFI_STATE|CHANGE_WIFI_MULTICAST_STATE|NEARBY_WIFI_DEVICES)'" <<<"$perms"; then
+            echo "::error::The APK requests a network permission"; exit 1
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mysticlauncher-release
+          path: app/build/outputs/apk/release/*.apk

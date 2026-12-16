@@ -342,8 +342,8 @@ android {
         applicationId = "dev.mysticlauncher"
         minSdk = 26
         targetSdk = 36
-        versionCode = 40
-        versionName = "0.37"
+        versionCode = 41
+        versionName = "1.0.8"
         // On-device gesture check (app/src/androidTest); a plain Instrumentation, no test libraries.
         testInstrumentationRunner = "dev.vulcanlauncher.DeviceCheck"
     }
@@ -385,6 +385,9 @@ android {
         debug { isPseudoLocalesEnabled = true }
         release {
             if (keys != null) signingConfig = signingConfigs.getByName("release")
+            // CI release check: sign with the cached test key so it installs over the debug build and carries R8/shrinking.
+            else if (System.getenv("MYSTIC_DEBUG_KEYSTORE") != null)
+                signingConfig = signingConfigs.getByName("debug")
             // Release only: the unminified dex carried the whole Kotlin stdlib (~2.5 MB); R8 keeps what's used.
             isMinifyEnabled = true
             isShrinkResources = true

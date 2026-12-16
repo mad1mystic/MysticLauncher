@@ -1,0 +1,6 @@
+MysticLauncher 1.0.8
+- Mystify-inspired square Karui theme with the magenta-red lotus icon
+- Private Space always sits under the last app row on one continuous scroll list
+- Restored Private Space header spacing, edge alignment and accessibility labels
+- Faster drawer opening with no per-frame alpha relayout
+- Smaller APK: optimized icons, R8 release shrinking

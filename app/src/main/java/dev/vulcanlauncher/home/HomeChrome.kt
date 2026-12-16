@@ -204,6 +204,9 @@ class HomeChrome(private val a: MainActivity) {
         overviewChromeTarget = 1f
     }
 
+    /** Whether any home icon is currently hidden under an overlay dock; lets the common no-cover path skip the walk. */
+    private var dockCovered = false
+
     fun updateDockCover() {
         if (!a.viewsReady) return
         val laidOut = a.dockBox.isLaidOut && a.dock.isLaidOut && a.workspace.isLaidOut
@@ -216,16 +219,21 @@ class HomeChrome(private val a: MainActivity) {
                 a.dockBox.top,
                 a.dock.top,
             ) ?: return
+        // No overlay dock (or nothing to cover) and nothing was hidden: reconcile() runs this every drawer frame, so
+        // skip walking every home cell unless there is a state to restore.
+        if (dockTop == Int.MAX_VALUE && !dockCovered) return
+        var anyCovered = false
         for (cell in a.pages) for (i in 0 until cell.childCount) {
             val child = cell.getChildAt(i)
             if (child is WidgetFrame) continue
             if (dockTop == Int.MAX_VALUE || (cell.isLaidOut && child.isLaidOut)) {
-                child.visibility =
-                    if (isIconCoveredByDock(a.workspace.top + cell.top + child.top + child.height / 2, dockTop))
-                        View.INVISIBLE
-                    else View.VISIBLE
+                val covered = isIconCoveredByDock(a.workspace.top + cell.top + child.top + child.height / 2, dockTop)
+                if (covered) anyCovered = true
+                val want = if (covered) View.INVISIBLE else View.VISIBLE
+                if (child.visibility != want) child.visibility = want
             }
         }
+        dockCovered = anyCovered
     }
 
     /**
