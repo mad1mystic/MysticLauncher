@@ -54,6 +54,12 @@ private fun MainActivity.unavailableToast(item: Item) =
     repo.appInfo(item)?.let { toast(R.string.app_unavailable, it.loadLabel(packageManager)) }
 
 fun MainActivity.launch(a: App, v: View?) {
+    // A private app tapped while its space is locked (a stale drawer entry, a home icon) asks for the credential
+    // instead of opening: unlocking runs through Android's own prompt, then the profile broadcast refreshes the list.
+    if (a.info.user == repo.spaces.privateUser && repo.spaces.privateLocked) {
+        repo.spaces.setPrivateLocked(false)
+        return
+    }
     var target = a
     val opts = launchOptions(v)
     val rect = bounds(v)
@@ -116,6 +122,11 @@ fun PendingIntent.sendAllowed() {
 }
 
 fun MainActivity.startShortcut(pkg: String, id: String, user: UserHandle, v: View?) {
+    // Same guard as [launch]: a locked Private Space's shortcut asks for the credential instead of opening.
+    if (user == repo.spaces.privateUser && repo.spaces.privateLocked) {
+        repo.spaces.setPrivateLocked(false)
+        return
+    }
     runCatching { launcherApps.startShortcut(pkg, id, bounds(v), launchOptions(v), user) }
         .onSuccess {
             // Counted as apps are, for the drawer's suggested shortcuts.
