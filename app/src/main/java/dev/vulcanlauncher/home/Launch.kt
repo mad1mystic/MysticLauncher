@@ -122,11 +122,6 @@ fun PendingIntent.sendAllowed() {
 }
 
 fun MainActivity.startShortcut(pkg: String, id: String, user: UserHandle, v: View?) {
-    // Same guard as [launch]: a locked Private Space's shortcut asks for the credential instead of opening.
-    if (user == repo.spaces.privateUser && repo.spaces.privateLocked) {
-        repo.spaces.setPrivateLocked(false)
-        return
-    }
     runCatching { launcherApps.startShortcut(pkg, id, bounds(v), launchOptions(v), user) }
         .onSuccess {
             // Counted as apps are, for the drawer's suggested shortcuts.
