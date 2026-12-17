@@ -566,6 +566,14 @@ class MainActivity : VulcanActivity() {
         if (android.os.Build.VERSION.SDK_INT >= 33)
             registerReceiver(profileReceiver, profileFilter, RECEIVER_NOT_EXPORTED)
         else registerReceiver(profileReceiver, profileFilter)
+        val screenOffFilter =
+            android.content.IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_USER_PRESENT)
+            }
+        if (android.os.Build.VERSION.SDK_INT >= 33)
+            registerReceiver(screenOffReceiver, screenOffFilter, RECEIVER_NOT_EXPORTED)
+        else registerReceiver(screenOffReceiver, screenOffFilter)
     }
 
     /**
@@ -1852,6 +1860,21 @@ class MainActivity : VulcanActivity() {
                 repo.loadApps()
                 drawerOrNull?.invalidate()
                 render()
+            }
+        }
+
+    /** Screen off (the power button, a timeout) and user present (the phone just unlocked): lock Private Space straight
+     * away, whatever its own auto-lock setting says — unlocking the phone must ask for the space's credential again,
+     * not find it open. Two triggers because either broadcast alone can be delayed while the process is frozen after
+     * screen-off; the profile broadcast then reloads the lists, and the live lock check in [Spaces.privateLocked]
+     * and the launch/shortcut guards in [Launch.kt] cover anything still missed.
+     */
+    private val screenOffReceiver =
+        object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: android.content.Context, i: Intent) {
+                if (repo.spaces.privateUser != null && !repo.spaces.privateLocked) {
+                    repo.spaces.setPrivateLocked(true)
+                }
             }
         }
 
