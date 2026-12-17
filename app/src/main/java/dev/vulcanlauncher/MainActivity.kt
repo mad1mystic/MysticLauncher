@@ -566,6 +566,10 @@ class MainActivity : VulcanActivity() {
         if (android.os.Build.VERSION.SDK_INT >= 33)
             registerReceiver(profileReceiver, profileFilter, RECEIVER_NOT_EXPORTED)
         else registerReceiver(profileReceiver, profileFilter)
+        val screenOffFilter = android.content.IntentFilter(Intent.ACTION_SCREEN_OFF)
+        if (android.os.Build.VERSION.SDK_INT >= 33)
+            registerReceiver(screenOffReceiver, screenOffFilter, RECEIVER_NOT_EXPORTED)
+        else registerReceiver(screenOffReceiver, screenOffFilter)
     }
 
     /**
@@ -1275,6 +1279,7 @@ class MainActivity : VulcanActivity() {
             launcherApps.unregisterCallback(appsCallback)
             unregisterReceiver(dateReceiver)
             unregisterReceiver(profileReceiver)
+            unregisterReceiver(screenOffReceiver)
         }
         appsCallback.cancel()
         // A copy left over from before Vulcan became the home app must not take the live one's badge updates away.
@@ -1852,6 +1857,21 @@ class MainActivity : VulcanActivity() {
                 repo.loadApps()
                 drawerOrNull?.invalidate()
                 render()
+            }
+        }
+
+    /**
+     * Screen off (the power button, a timeout): lock Private Space straight away, whatever its own auto-lock setting
+     * says — unlocking the phone must ask for the space's credential again, not find it open. The profile broadcast
+     * then reloads the lists, and the drawer hides so no unlocked entries survive the lock cycle on screen.
+     */
+    private val screenOffReceiver =
+        object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: android.content.Context, i: Intent) {
+                if (repo.spaces.privateUser != null && !repo.spaces.privateLocked) {
+                    repo.spaces.setPrivateLocked(true)
+                }
+                drawerOrNull?.hide(animate = false)
             }
         }
 

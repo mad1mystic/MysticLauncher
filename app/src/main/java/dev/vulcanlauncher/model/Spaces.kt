@@ -154,9 +154,13 @@ class Spaces(private val um: UserManager, private val launcherApps: LauncherApps
         return runCatching { launcherApps.getAppMarketActivityIntent(null, u) }.getOrNull()
     }
 
-    /** A locked Private Space shows none of its apps, anywhere. */
+    /**
+     * A locked Private Space shows none of its apps, anywhere. Asked of Android live, not from the [states] snapshot
+     * [load] took: the profile can lock (device lock, its own auto-lock) while this process and its drawer stay
+     * alive, and the snapshot alone let its apps stay visible and openable after the phone was unlocked again.
+     */
     val privateLocked
-        get() = privateUser?.let { state(it) != SpaceState.ON } ?: false
+        get() = privateUser?.let { stateNow(it) != SpaceState.ON } ?: false
 
     val work
         get() = kinds.filterValues { it == Profile.WORK }.keys
