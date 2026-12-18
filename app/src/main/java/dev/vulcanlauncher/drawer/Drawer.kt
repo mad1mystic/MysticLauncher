@@ -750,7 +750,7 @@ class Drawer(private val a: MainActivity) {
             minimumHeight = (48 * a.dp).toInt()
             // A wider gap above separates the section from the last row of main apps; the gap below keeps the title
             // clearly apart from its own first row of apps.
-            setPaddingRelative((16 * a.dp).toInt(), (30 * a.dp).toInt(), (8 * a.dp).toInt(), (34 * a.dp).toInt())
+            setPaddingRelative((16 * a.dp).toInt(), (38 * a.dp).toInt(), (8 * a.dp).toInt(), (48 * a.dp).toInt())
             addView(
                 a.text(a.getString(R.string.private_space), 14f, labelInk, medium = true).apply {
                     setSingleLine(true)
