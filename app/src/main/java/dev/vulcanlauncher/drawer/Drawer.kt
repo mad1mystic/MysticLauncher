@@ -2154,10 +2154,9 @@ class Drawer(private val a: MainActivity) {
                 }
                 // The header needs its padded height; give it enough whole rows (2 on a typical grid) so the
                 // padding separates it from the apps above and below instead of squeezing inside one row.
+                val rowH = this@Drawer.cells.rowHeight
                 val span =
-                    if (cells.rowHeight > 0)
-                        ((privateHeaderDesiredHeight + cells.rowHeight - 1) / cells.rowHeight).coerceIn(1, rows)
-                    else 1
+                    if (rowH > 0) ((privateHeaderDesiredHeight + rowH - 1) / rowH).coerceIn(1, rows) else 1
                 // A full-width row after the last row of apps on the current page.
                 if (row + span > rows) nextPage()
                 if (privateHeaderPage < 0) privateHeaderPage = pages.size
