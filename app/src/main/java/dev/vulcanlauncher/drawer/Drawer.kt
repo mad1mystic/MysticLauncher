@@ -720,7 +720,7 @@ class Drawer(private val a: MainActivity) {
     }
 
     private fun sectionButton(label: String, onClick: () -> Unit) =
-        a.text(label, 13f, labelInk, medium = true).apply {
+        a.text(label, 16f, labelInk, medium = true).apply {
             gravity = Gravity.CENTER
             setSingleLine(true)
             minHeight = (40 * a.dp).toInt()
@@ -733,7 +733,7 @@ class Drawer(private val a: MainActivity) {
 
     /** Vertical padding of the Private Space header; its row is sized to include it (see [privateHeaderDesiredHeight]). */
     private val privateHeaderTopPad
-        get() = (0 * a.dp).toInt()
+        get() = (24 * a.dp).toInt()
     private val privateHeaderBottomPad
         get() = (3 * a.dp).toInt()
 
