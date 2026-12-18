@@ -735,7 +735,7 @@ class Drawer(private val a: MainActivity) {
     private val privateHeaderTopPad
         get() = (38 * a.dp).toInt()
     private val privateHeaderBottomPad
-        get() = (72 * a.dp).toInt()
+        get() = (32 * a.dp).toInt()
 
     /** Unmeasured height of [PrivateHeaderRow]: its gaps plus the 40dp button row (the tallest child). */
     private val privateHeaderDesiredHeight
