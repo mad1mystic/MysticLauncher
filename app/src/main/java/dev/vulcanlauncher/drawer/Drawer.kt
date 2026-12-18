@@ -731,6 +731,19 @@ class Drawer(private val a: MainActivity) {
             setOnClickListener { onClick() }
         }
 
+    /** Vertical padding of the Private Space header; its row is sized to include it (see [privateHeaderDesiredHeight]). */
+    private val privateHeaderTopPad
+        get() = (38 * a.dp).toInt()
+    private val privateHeaderBottomPad
+        get() = (48 * a.dp).toInt()
+
+    /** Unmeasured height of [PrivateHeaderRow]: its gaps plus the 40dp button row (the tallest child). */
+    private val privateHeaderDesiredHeight
+        get() = privateHeaderTopPad + privateHeaderBottomPad + (40 * a.dp).toInt()
+
+    /** Height the header last measured itself at, so the grid's filler cells can match it. */
+    private var privateHeaderMeasured = 0
+
     /** The private space's section header: title, Install, Settings and Lock/Unlock, as Supernova's section shows. */
     private inner class PrivateHeaderRow : LinearLayout(a) {
         private val install =
@@ -750,7 +763,7 @@ class Drawer(private val a: MainActivity) {
             minimumHeight = (48 * a.dp).toInt()
             // A wider gap above separates the section from the last row of main apps; the gap below keeps the title
             // clearly apart from its own first row of apps.
-            setPaddingRelative((16 * a.dp).toInt(), (38 * a.dp).toInt(), (8 * a.dp).toInt(), (48 * a.dp).toInt())
+            setPaddingRelative((16 * a.dp).toInt(), privateHeaderTopPad, (8 * a.dp).toInt(), privateHeaderBottomPad)
             addView(
                 a.text(a.getString(R.string.private_space), 14f, labelInk, medium = true).apply {
                     setSingleLine(true)
@@ -785,6 +798,7 @@ class Drawer(private val a: MainActivity) {
                     hSpec,
                 )
             } else super.onMeasure(wSpec, hSpec)
+            privateHeaderMeasured = measuredHeight
         }
     }
 
@@ -2138,11 +2152,17 @@ class Drawer(private val a: MainActivity) {
                     row++
                     col = 0
                 }
-                // The header is a full-width row after the last row of apps on the current page.
-                if (row >= rows) nextPage()
+                // The header needs its padded height; give it enough whole rows (2 on a typical grid) so the
+                // padding separates it from the apps above and below instead of squeezing inside one row.
+                val span =
+                    if (cells.rowHeight > 0)
+                        ((privateHeaderDesiredHeight + cells.rowHeight - 1) / cells.rowHeight).coerceIn(1, rows)
+                    else 1
+                // A full-width row after the last row of apps on the current page.
+                if (row + span > rows) nextPage()
                 if (privateHeaderPage < 0) privateHeaderPage = pages.size
-                cells += e to CellLayout.CellParams(0, row, cols, 1)
-                row++
+                cells += e to CellLayout.CellParams(0, row, cols, span)
+                row += span
                 col = 0
             } else {
                 if (row >= rows) nextPage()
@@ -2742,6 +2762,19 @@ class Drawer(private val a: MainActivity) {
 
         override fun getItemViewType(pos: Int) = if (getItem(pos) is Entry.PrivateHeaderE) 1 else 0
 
+        /**
+         * True for the invisible cells after the Private Space header in its own row. GridView advances to the next
+         * row from the *last* cell's bottom, so these must be as tall as the header or the padded header spills onto
+         * the first Private Space app row.
+         */
+        private fun inPrivateHeaderRow(pos: Int): Boolean {
+            val h = headerIndex()
+            if (h < 0) return false
+            val start = (h + cols - 1) / cols * cols
+            val display = pos - lead
+            return display > start && display < start + cols
+        }
+
         override fun getView(pos: Int, convert: View?, parent: ViewGroup): View {
             val item = getItem(pos)
             if (item is Entry.PrivateHeaderE) {
@@ -2771,7 +2804,13 @@ class Drawer(private val a: MainActivity) {
                     // cell was never attached to the window and accessibility skipped it.
                     (layoutParams as? android.widget.AbsListView.LayoutParams
                             ?: android.widget.AbsListView.LayoutParams(-1, -2).also { layoutParams = it })
-                        .height = if (cells.rowHeight > 0) cells.rowHeight else -2
+                        .height =
+                        when {
+                            inPrivateHeaderRow(pos) ->
+                                privateHeaderMeasured.takeIf { it > 0 } ?: privateHeaderDesiredHeight
+                            cells.rowHeight > 0 -> cells.rowHeight
+                            else -> -2
+                        }
                 }
         }
 
