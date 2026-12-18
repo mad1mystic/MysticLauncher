@@ -735,7 +735,7 @@ class Drawer(private val a: MainActivity) {
     private val privateHeaderTopPad
         get() = (0 * a.dp).toInt()
     private val privateHeaderBottomPad
-        get() = (0 * a.dp).toInt()
+        get() = (3 * a.dp).toInt()
 
     /** Unmeasured height of [PrivateHeaderRow]: its gaps plus the 40dp button row (the tallest child). */
     private val privateHeaderDesiredHeight
@@ -765,7 +765,7 @@ class Drawer(private val a: MainActivity) {
             // clearly apart from its own first row of apps.
             setPaddingRelative((16 * a.dp).toInt(), privateHeaderTopPad, (8 * a.dp).toInt(), privateHeaderBottomPad)
             addView(
-                a.text(a.getString(R.string.private_space), 14f, labelInk, medium = true).apply {
+                a.text(a.getString(R.string.private_space), 16f, labelInk, medium = true).apply {
                     setSingleLine(true)
                     ellipsize = android.text.TextUtils.TruncateAt.END
                 },
