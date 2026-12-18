@@ -733,9 +733,9 @@ class Drawer(private val a: MainActivity) {
 
     /** Vertical padding of the Private Space header; its row is sized to include it (see [privateHeaderDesiredHeight]). */
     private val privateHeaderTopPad
-        get() = (38 * a.dp).toInt()
+        get() = (0 * a.dp).toInt()
     private val privateHeaderBottomPad
-        get() = (3 * a.dp).toInt()
+        get() = (0 * a.dp).toInt()
 
     /** Unmeasured height of [PrivateHeaderRow]: its gaps plus the 40dp button row (the tallest child). */
     private val privateHeaderDesiredHeight
