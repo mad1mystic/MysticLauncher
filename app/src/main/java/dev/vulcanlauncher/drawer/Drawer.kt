@@ -393,6 +393,13 @@ private fun privateSpaceMatches(name: String, query: String): Boolean {
         (name.startsWith(q, ignoreCase = true) || name.split(' ').any { it.startsWith(q, ignoreCase = true) })
 }
 
+/**
+ * The gap below the Private Space header grows with the system font scale: 3dp at 1.0, 5dp at 1.15 (a larger system
+ * font makes the header and first app row read tighter), so every font size keeps the same breathing room.
+ */
+internal fun privateHeaderBottomGap(fontScale: Float): Float =
+    3f + 2f * ((fontScale - 1f) / 0.15f).coerceAtLeast(0f)
+
 /** Material "emphasized" easing: quick start, long soft landing. */
 val EASE = android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f)
 
@@ -739,7 +746,7 @@ class Drawer(private val a: MainActivity) {
     private val privateHeaderTopPad
         get() = (24 * a.dp).toInt()
     private val privateHeaderBottomPad
-        get() = (3 * a.dp).toInt()
+        get() = (privateHeaderBottomGap(a.resources.configuration.fontScale) * a.dp).toInt()
 
     /** Unmeasured height of [PrivateHeaderRow]: its gaps plus the 40dp button row (the tallest child). */
     private val privateHeaderDesiredHeight
