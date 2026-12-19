@@ -26,6 +26,14 @@ import dev.vulcanlauncher.model.DrawerStyle
 import dev.vulcanlauncher.model.drawerStyle
 import kotlin.math.roundToInt
 
+/** Fluid deceleration for panels, sheets and toggles: quick off the touch, soft landing. */
+val FLUID_OUT: android.view.animation.Interpolator
+    get() = android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f)
+
+/** Matching exit curve for dismissed sheets: starts gently, leaves at speed. */
+val FLUID_IN: android.view.animation.Interpolator
+    get() = android.view.animation.PathInterpolator(0.4f, 0f, 1f, 1f)
+
 fun VulcanActivity.rounded(color: Int, radius: Float, stroke: Int = 0, strokeWidth: Float = dp) =
     GradientDrawable().apply {
         setColor(color)
@@ -480,6 +488,7 @@ class Toggle(private val a: VulcanActivity, on: Boolean) : View(a) {
             anim =
                 ValueAnimator.ofFloat(pos, if (v) 1f else 0f).apply {
                     duration = 180
+                    interpolator = FLUID_OUT
                     addUpdateListener {
                         pos = it.animatedValue as Float
                         invalidate()
@@ -562,7 +571,7 @@ fun VulcanActivity.snackbar(message: String, millis: Long = 2500, onTimeout: () 
     )
     bar.translationY = 24 * dp
     bar.alpha = 0f
-    bar.animate().translationY(0f).alpha(1f).setDuration(200).start()
+    bar.animate().translationY(0f).alpha(1f).setDuration(220).setInterpolator(FLUID_OUT).start()
     val timeout =
         if (Build.VERSION.SDK_INT >= 29)
             getSystemService(android.view.accessibility.AccessibilityManager::class.java)

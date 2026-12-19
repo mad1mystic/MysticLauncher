@@ -153,10 +153,16 @@ fun VulcanActivity.styleDialog(d: AlertDialog, sheet: Boolean = false) {
                         if (dismiss)
                             v.animate()
                                 .translationY(v.height.toFloat())
-                                .setDuration(150)
+                                .setDuration(160)
+                                .setInterpolator(FLUID_IN)
                                 .withEndAction { d.cancel() }
                                 .start()
-                        else v.animate().translationY(0f).setDuration(200).start()
+                        else
+                            v.animate()
+                                .translationY(0f)
+                                .setDuration(220)
+                                .setInterpolator(FLUID_OUT)
+                                .start()
                         true
                     }
                     else -> dragging
