@@ -342,8 +342,8 @@ android {
         applicationId = "dev.mysticlauncher"
         minSdk = 26
         targetSdk = 36
-        versionCode = 41
-        versionName = "1.0.8"
+        versionCode = 42
+        versionName = "1.0.9"
         // On-device gesture check (app/src/androidTest); a plain Instrumentation, no test libraries.
         testInstrumentationRunner = "dev.vulcanlauncher.DeviceCheck"
     }

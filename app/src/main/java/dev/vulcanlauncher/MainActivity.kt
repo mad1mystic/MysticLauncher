@@ -4,7 +4,9 @@ import android.annotation.SuppressLint
 import android.app.WallpaperManager
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
@@ -48,6 +50,7 @@ import dev.vulcanlauncher.home.OverlayHost
 import dev.vulcanlauncher.home.OverlayKind
 import dev.vulcanlauncher.home.PageMove
 import dev.vulcanlauncher.home.WidgetFlow
+import dev.vulcanlauncher.home.WidgetHostView
 import dev.vulcanlauncher.home.Workspace
 import dev.vulcanlauncher.home.answerClose
 import dev.vulcanlauncher.home.clockView
@@ -70,6 +73,8 @@ import dev.vulcanlauncher.home.searchBar
 import dev.vulcanlauncher.home.showUndo
 import dev.vulcanlauncher.home.showWelcome
 import dev.vulcanlauncher.home.takeCloseContract
+import dev.vulcanlauncher.home.wallpaperOffset
+import dev.vulcanlauncher.home.wallpaperStep
 import dev.vulcanlauncher.home.welcome
 import dev.vulcanlauncher.home.welcomeBack
 import dev.vulcanlauncher.home.welcoming
@@ -173,6 +178,7 @@ class MainActivity : VulcanActivity() {
         const val REQ_ACTION_SHORTCUT = 11
         const val REQ_VOICE = 12
         const val REQ_SAVE_APK = 13
+        const val REQ_BACKUP_FOLDER = 14
         /** The live launcher activity, for the on-device check (androidTest/DeviceCheck). */
         var running: java.lang.ref.WeakReference<MainActivity>? = null
         private val autoBackupWorker =
@@ -459,7 +465,11 @@ class MainActivity : VulcanActivity() {
         store.adoptPages() // an install from before 0.16 has just had its page count written to looks
         markWelcome()
         awm = AppWidgetManager.getInstance(this)
-        host = AppWidgetHost(this, HOST_ID)
+        host =
+            object : AppWidgetHost(this, HOST_ID) {
+                override fun onCreateView(context: Context, id: Int, info: AppWidgetProviderInfo?) =
+                    WidgetHostView(context)
+            }
         repo.onDateIconsChanged = {
             if (!isDestroyed) {
                 cutTouch()
@@ -1351,6 +1361,7 @@ class MainActivity : VulcanActivity() {
             if (!auto.exists() || System.currentTimeMillis() - auto.lastModified() > 24 * 3600_000L)
                 runCatching { s.rotateAutoBackup() }
                     .onFailure { android.util.Log.w("Vulcan", "automatic backup failed", it) }
+            s.copyAutoBackupsToFolder() // only when the folder's copies are the older ones
         }
     }
 
@@ -1475,6 +1486,10 @@ class MainActivity : VulcanActivity() {
         else {
             chrome.reconcile(snapAnimations = true)
             depth.applySystemBarAppearance(force = true)
+            // The first build scrolls to its page before the window has a token, so that offset was dropped, and a
+            // home that never scrolls (one page) sent none until something rebuilt it: the wallpaper sat wherever it
+            // was left (#253). Here rather than on attach: Android passes on only what a window on screen sends.
+            wallpaperScroll(workspace.current.toFloat())
         }
     }
 
@@ -2242,20 +2257,14 @@ class MainActivity : VulcanActivity() {
     private fun wallpaperScroll(pos: Float) {
         val n = pageLayout.pages
         val token = window.decorView.windowToken ?: return
-        val f = if (n > 1) (pos / (n - 1)).coerceIn(0f, 1f) else 0.5f
-        val x =
-            when (looks.str("wallpaperScroll")) {
-                "off" -> 0.5f
-                "reverse" -> 1 - f
-                else -> f
-            }
         val wm = wallpaperManager
         // As Launcher3: the steps change only with the page count, so they're set then rather than every scroll frame.
         if (n != wallpaperPages) {
-            wm.setWallpaperOffsetSteps(if (n > 1) 1f / (n - 1) else 1f, 1f)
+            wm.setWallpaperOffsetSteps(wallpaperStep(n), 1f)
             wallpaperPages = n
         }
-        wm.setWallpaperOffsets(token, x, 0.5f)
+        val rtl = resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        wm.setWallpaperOffsets(token, wallpaperOffset(pos, n, looks.str("wallpaperScroll"), rtl), 0.5f)
     }
 
     /**

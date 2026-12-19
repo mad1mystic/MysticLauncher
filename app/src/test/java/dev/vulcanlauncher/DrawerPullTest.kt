@@ -14,8 +14,11 @@ import dev.vulcanlauncher.home.indicatorSpacing
 import dev.vulcanlauncher.home.releasePage
 import dev.vulcanlauncher.home.releaseVelocity
 import dev.vulcanlauncher.home.rubberBand
+import dev.vulcanlauncher.home.searchInk
 import dev.vulcanlauncher.home.snapDuration
 import dev.vulcanlauncher.home.unwrap
+import dev.vulcanlauncher.home.wallpaperOffset
+import dev.vulcanlauncher.home.wallpaperStep
 import dev.vulcanlauncher.model.DrawerSort
 import dev.vulcanlauncher.model.Group
 import dev.vulcanlauncher.model.GroupType
@@ -155,6 +158,29 @@ class PagingTest {
         assertTrue(rubberBand(50f, 100f) in 1f..50f)
         assertTrue(rubberBand(10_000f, 100f) < 100f)
         assertEquals(-rubberBand(50f, 100f), rubberBand(-50f, 100f), 0f)
+    }
+
+    @Test
+    fun wallpaperThatDoesNotScrollStaysAsPicked() {
+        // One page, or scrolling off: the system's own default edge, where the picker framed it (#253).
+        assertEquals(0f, wallpaperOffset(0f, 1, "on", rtl = false), 0f)
+        assertEquals(1f, wallpaperOffset(0f, 1, "on", rtl = true), 0f)
+        assertEquals(0f, wallpaperOffset(0f, 1, "reverse", rtl = false), 0f)
+        assertEquals(0f, wallpaperOffset(2f, 5, "off", rtl = false), 0f)
+        // One page is not two: no step.
+        assertEquals(0f, wallpaperStep(1), 0f)
+        assertEquals(0f, wallpaperStep(0), 0f)
+    }
+
+    @Test
+    fun wallpaperScrollsAcrossThePages() {
+        assertEquals(0f, wallpaperOffset(0f, 3, "on", rtl = false), 0f)
+        assertEquals(0.5f, wallpaperOffset(1f, 3, "on", rtl = false), 0f)
+        assertEquals(1f, wallpaperOffset(2f, 3, "on", rtl = false), 0f)
+        assertEquals(0.75f, wallpaperOffset(0.5f, 3, "reverse", rtl = false), 0f)
+        // Overscroll past an end holds the edge.
+        assertEquals(1f, wallpaperOffset(2.4f, 3, "on", rtl = false), 0f)
+        assertEquals(0.5f, wallpaperStep(3), 0f)
     }
 }
 
@@ -394,5 +420,12 @@ class DrawerTabsLayoutTest {
             ),
             twoRowsRtl.chips,
         )
+    }
+
+    @Test
+    fun searchBarInkReadsOnItsColour() {
+        assertEquals(0xFF2A2A28.toInt(), searchInk(0xFFFFFFFF.toInt(), 0x11111111)) // a light bar: dark ink
+        assertEquals(-1, searchInk(0xFF202020.toInt(), 0x11111111)) // a dark bar: white ink
+        assertEquals(0x11111111, searchInk(0x40FFFFFF, 0x11111111)) // see-through: the ink of what is behind
     }
 }

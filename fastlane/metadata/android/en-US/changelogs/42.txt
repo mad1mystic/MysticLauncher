@@ -1,0 +1,4 @@
+MysticLauncher 1.0.9
+- Merged Vulcan Launcher v0.37.1: redesigned Backup & restore, backup folder support, smarter badges, drawer search bar color matching, wallpaper framing, widget padding fixes, and monochrome icon fixes
+- New Mystic launcher icon: deep plum background with a glowing neon magenta lotus
+- Kept Mystic Private Space locking, square geometry, English-only resources and no network permissions
