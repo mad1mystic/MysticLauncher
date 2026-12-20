@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Transparent adaptive background: only the neon lotus floats over the launcher and system wallpaper. -->
+    <color name="ic_launcher_background">#00000000</color>
+</resources>

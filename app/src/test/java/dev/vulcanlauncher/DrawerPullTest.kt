@@ -7,6 +7,7 @@ import dev.vulcanlauncher.drawer.drawerUsesHandover
 import dev.vulcanlauncher.drawer.layoutTabChips
 import dev.vulcanlauncher.drawer.oneRow
 import dev.vulcanlauncher.drawer.pagedTabSwipe
+import dev.vulcanlauncher.drawer.privateHeaderBottomGap
 import dev.vulcanlauncher.drawer.swipeDuration
 import dev.vulcanlauncher.drawer.swipedTab
 import dev.vulcanlauncher.home.edgeFlipDirection
@@ -51,6 +52,13 @@ class DrawerPullTest {
         assertEquals(80L, swipeDuration(10f, 0.5f)) // 10 px/ms: five times quicker
         assertEquals(80L, swipeDuration(50f, 0.5f)) // never under 80 ms
         assertEquals(80L, swipeDuration(0f, 0f)) // a tiny remainder still counts as a fifth
+    }
+
+    @Test
+    fun privateSpaceGapGrowsWithTheSystemFont() {
+        assertEquals(3f, privateHeaderBottomGap(1f), 0f)
+        assertEquals(5f, privateHeaderBottomGap(1.15f), 0.01f)
+        assertEquals(3f, privateHeaderBottomGap(0.85f), 0f) // smaller fonts keep the resting gap
     }
 }
 
